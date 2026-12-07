@@ -1,0 +1,8 @@
+# Lista branca: só o README, as imagens fictícias do README e este arquivo vão para o Git.
+# Tudo o mais (dados reais da empresa, planilhas, planos em PDF, CLAUDE.md, apresentação) fica só no PC.
+/*
+!/README.md
+!/.gitignore
+!/docs/
+/docs/*
+!/docs/imagens/
