@@ -6,3 +6,8 @@
 !/docs/
 /docs/*
 !/docs/imagens/
+!/src/
+!/tests/
+!/pyproject.toml
+__pycache__/
+*.egg-info/
