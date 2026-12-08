@@ -311,6 +311,13 @@ class PaginaPlano(QWidget):
                 "saldo_kg": float(lote["saldo_kg"]), "local": lote["local"]}
         return plano_para_dict(info, [c.preparacao() for c in self.cartoes], r)
 
+    def limpar_preparacoes(self) -> None:
+        for c in list(self.cartoes):
+            self.cartoes.remove(c)
+            c.setParent(None)
+            c.deleteLater()
+        self.recalcular()
+
     def definir_itens(self, itens: list[dict]) -> None:
         self._itens = {i["id"]: i for i in itens}
         self.receitas.clear()
@@ -324,10 +331,7 @@ class PaginaPlano(QWidget):
         item = getattr(self, "_itens", {}).get(self.receitas.currentData())
         if lote is None or item is None:
             return
-        for c in list(self.cartoes):
-            self.cartoes.remove(c)
-            c.setParent(None)
-            c.deleteLater()
+        self.limpar_preparacoes()
         for prep in aplicar_receita(item, float(lote["saldo_kg"])):
             cartao = self.adicionar_preparacao()
             cartao.peso.setValue(prep.peso_kg)

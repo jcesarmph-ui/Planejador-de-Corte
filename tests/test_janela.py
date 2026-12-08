@@ -166,3 +166,32 @@ def test_item_novo_salva_e_receita_vai_para_o_plano(tmp_path):
     item.nno.setText("99-1")  # já existe no catálogo
     item.salvar()
     assert "já existe" in item.retorno.text()
+
+
+def test_demandas_sugere_combinacao_e_usa_no_plano(tmp_path):
+    QApplication.instance() or QApplication([])
+    (tmp_path / "e.csv").write_text(CSV.replace("20-01-001", "20-01-007"), encoding="utf-8")
+    (tmp_path / "maes.csv").write_text(
+        '"mae","descricao","classificacao","espessura_mm","largura_mm","especificacao"\n'
+        '"20-01-007","1,2 X 1200","SAE","1.2","1200","SAE"\n', encoding="utf-8")
+    cab = ('"cod_cliente","nno","espessura_mm","esp_min","esp_max","largura_mm","larg_min","larg_max",'
+           '"tipo","mae","material","cliente","peso_max_rolo_kg"\n')
+    (tmp_path / "filhas.csv").write_text(cab + (
+        '"A","62-1","1.2","1.1","1.3","600","","","ROLO","20-01-007","SAE","Cli A","400"\n'
+        '"B","62-2","1.2","1.1","1.3","500","","","ROLO","20-01-007","SAE","Cli B",""\n'
+        '"C","62-3","1.2","1.1","1.3","450","","","ROLO","20-01-007","SAE","Cli C",""\n'), encoding="utf-8")
+    (tmp_path / "carteira.csv").write_text(
+        "nno,cliente,kg,prazo\n62-1,Cli A,300,15/12/2026\n62-2,Cli B,200,\n62-3,Cli C,100,\n99-0,Fora,50,\n",
+        encoding="utf-8")
+    janela = JanelaPrincipal(tmp_path / "e.csv", tmp_path)
+    pagina = janela.pagina_demandas
+    pagina.excesso.setValue(0)  # sem limite de excesso (a carteira do teste é pequena)
+    pagina.carregar_carteira(tmp_path / "carteira.csv")
+    assert pagina.titulo.text() == "2 pedido(s) em 1 passada"  # 600 + 500 = 1100 (melhor que 600+450)
+    assert pagina.modelo.rowCount() == 3
+    pagina.botao_usar.click()
+    assert janela.paginas.currentIndex() == 3
+    plano = janela.pagina_plano
+    assert [x.item.text() for x in plano.cartoes[0].linhas] == ["62-1", "62-2"]
+    assert plano.cartoes[0].peso.value() == 4000
+    assert plano.resultado.erros == []

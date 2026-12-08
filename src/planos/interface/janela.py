@@ -25,6 +25,7 @@ from planos.dados.catalogo import CatalogoInvalido, carregar_filhas, carregar_ma
 from planos.dados.estoque import EstoqueInvalido, carregar_estoque
 from planos.interface.componentes import FiltroRodaDoMouse
 from planos.interface.modelo import ModeloEstoque
+from planos.interface.pagina_demandas import PaginaDemandas
 from planos.interface.pagina_email import PaginaEmail
 from planos.interface.pagina_item import PaginaItem
 from planos.interface.pagina_maes import PaginaMaes
@@ -32,9 +33,9 @@ from planos.interface.pagina_plano import PaginaPlano
 from planos.interface.pagina_sugestoes import PaginaSugestoes
 from planos.regras.estoque import LIMITE_AVISO_DIAS, filtrar, resumo
 
-SECOES = ["Estoque", "Itens e mães", "Item novo", "Plano de corte", "Sugestões", "E-mail"]
+SECOES = ["Estoque", "Itens e mães", "Item novo", "Plano de corte", "Sugestões", "Demandas", "E-mail"]
 PAGINAS = {i: i for i in range(len(SECOES))}  # posição na barra -> página do QStackedWidget
-P_PLANO, P_EMAIL = 3, 5
+P_PLANO, P_EMAIL = 3, 6
 
 
 class Kpi(QFrame):
@@ -132,6 +133,21 @@ class JanelaPrincipal(QMainWindow):
             descricao = achada.iloc[0]["descricao"] if not achada.empty else ""
         return self.pagina_plano.plano_atual(descricao)
 
+    def _usar_combinacao(self, lote: str, itens: list) -> None:
+        """Monta no plano uma preparação com os itens escolhidos, usando todo o saldo do lote."""
+        plano = self.pagina_plano
+        plano.busca.setText(lote)
+        escolhido = plano.lote_atual()
+        plano.limpar_preparacoes()
+        cartao = plano.adicionar_preparacao()
+        cartao.peso.setValue(float(escolhido["saldo_kg"]) if escolhido is not None else 0)
+        for nno, largura, kg_max in itens:
+            linha = cartao.adicionar_faixa()
+            linha.largura.setValue(largura)
+            linha.kg_max.setValue(kg_max or 0)
+            linha.item.setText(nno)
+        self.paginas.setCurrentIndex(P_PLANO)
+
     def _usar_no_plano(self, lote: str) -> None:
         self.pagina_plano.busca.setText(lote)
         self.paginas.setCurrentIndex(P_PLANO)
@@ -217,6 +233,9 @@ class JanelaPrincipal(QMainWindow):
         self.pagina_sugestoes = PaginaSugestoes()
         self.pagina_sugestoes.usar_lote.connect(self._usar_no_plano)
         self.paginas.addWidget(self.pagina_sugestoes)
+        self.pagina_demandas = PaginaDemandas(self._pasta_catalogo)
+        self.pagina_demandas.usar.connect(self._usar_combinacao)
+        self.paginas.addWidget(self.pagina_demandas)
         self.pagina_email = PaginaEmail(self._pasta_catalogo, self._plano_para_email)
         self.paginas.addWidget(self.pagina_email)
         self.paginas.currentChanged.connect(self._marcar_botao)
@@ -247,6 +266,7 @@ class JanelaPrincipal(QMainWindow):
         self.pagina_maes.definir(None, None, self._estoque)
         self.pagina_plano.definir_estoque(self._estoque)
         self.pagina_sugestoes.definir(None, self._estoque)
+        self.pagina_demandas.definir(None, None, self._estoque)
 
     def carregar_catalogo(self, pasta: Path) -> None:
         try:
@@ -261,6 +281,7 @@ class JanelaPrincipal(QMainWindow):
         self._itens_mudaram()
         self.pagina_maes.definir(maes, filhas, self._estoque)
         self.pagina_sugestoes.definir(maes, None)
+        self.pagina_demandas.definir(maes, filhas, None)
 
     def _aplicar_filtros(self) -> None:
         if self._estoque is None:
