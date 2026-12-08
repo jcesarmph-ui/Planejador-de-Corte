@@ -1,4 +1,4 @@
-"""Leitura do catálogo de bobinas mãe e itens (filhas), gerado pelo script R `gerar_maes_filhas.R`."""
+"""Leitura do catálogo de bobinas e itens (filhas), gerado pelo script R `gerar_maes_filhas.R`."""
 
 from pathlib import Path
 

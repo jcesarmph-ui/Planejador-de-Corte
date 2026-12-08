@@ -1,6 +1,6 @@
-"""Cutting stock de uma preparação: entre os pedidos em aberto, quais juntar numa bobina mãe.
+"""Cutting stock de uma preparação: entre os pedidos em aberto, quais juntar numa bobina.
 
-Objetivo (nesta ordem): usar a maior largura possível da mãe (menor sobra), com o menor número de
+Objetivo (nesta ordem): usar a maior largura possível da bobina (menor sobra), com o menor número de
 faixas e atendendo primeiro os prazos mais curtos. Restrições: refilo mínimo, máximo de facas e, opcionalmente, o excesso máximo de peso da faixa sobre o
 pedido (`excesso_max`, 1.0 = até o dobro): sem isso, um pedido pequeno de faixa larga viraria estoque.
 Problema da mochila com larguras em décimos de mm (exato, sem heurística).
@@ -31,7 +31,7 @@ class Combinacao:
     escolhidos: list[Pedido]
     usado_mm: float
     sobra_mm: float
-    aproveitamento: float  # 0 a 1, sobre a largura da mãe
+    aproveitamento: float  # 0 a 1, sobre a largura da bobina
     kg_por_pedido: dict[str, float]  # peso estimado de cada faixa no lote
 
     @property

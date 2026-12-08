@@ -38,7 +38,7 @@ from planos.interface.pagina_sugestoes import PaginaSugestoes
 from planos.regras.estoque import filtrar, resumo
 from planos.regras.premissas import excesso_max_pct, limite_aviso_dias, pendentes, refilo_minimo_mm
 
-SECOES = ["Estoque", "Itens e mães", "Item novo", "Plano de corte", "Sugestões", "Demandas", "E-mail", "Controle", "Premissas", "Quadro"]
+SECOES = ["Estoque", "Itens e bobinas", "Item novo", "Plano de corte", "Sugestões", "Demandas", "E-mail", "Controle", "Premissas", "Quadro"]
 PAGINAS = {i: i for i in range(len(SECOES))}  # posição na barra -> página do QStackedWidget
 P_PLANO, P_EMAIL, P_CONTROLE, P_PREMISSAS, P_QUADRO = 3, 6, 7, 8, 9
 

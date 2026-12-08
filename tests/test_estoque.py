@@ -7,7 +7,7 @@ from planos.regras.estoque import esta_parado, filtrar, resumo
 
 CSV = (
     '"lote","codigo","tipo","espessura_mm","largura_mm","entrada_kg","saldo_kg","data","local","fornecedor"\n'
-    '"L1","20-01-001","bobina mãe",1.2,1200,5000,4000,2026-01-01,"A-01","Forn Alfa"\n'
+    '"L1","20-01-001","bobina",1.2,1200,5000,4000,2026-01-01,"A-01","Forn Alfa"\n'
     '"L2","SB-001","sobra",1.2,40,100,80,2025-06-01,"B-02","Forn Beta"\n'
     '"L3","SB-001","sobra",0.8,95,200,150,2026-12-01,"B-03","Forn Alfa"\n'
 )

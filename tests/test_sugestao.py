@@ -7,10 +7,10 @@ from planos.regras.sugestao import faixa_de_risco, sugerir_lote, tabela_de_lotes
 
 CSV = (
     '"lote","codigo","tipo","espessura_mm","largura_mm","entrada_kg","saldo_kg","data","local","fornecedor"\n'
-    '"RES","20-01-007","bobina mãe",1.2,1200,10,5,2024-01-01,"A","F"\n'      # resíduo
-    '"EST","20-01-007","bobina mãe",1.2,1000,500,400,2024-06-01,"A","F"\n'    # estreito
-    '"VEL","20-01-007","bobina mãe",1.2,1200,900,800,2025-01-01,"A","F"\n'    # o escolhido
-    '"NOV","20-01-007","bobina mãe",1.2,1200,900,700,2026-11-01,"A","F"\n'
+    '"RES","20-01-007","bobina",1.2,1200,10,5,2024-01-01,"A","F"\n'      # resíduo
+    '"EST","20-01-007","bobina",1.2,1000,500,400,2024-06-01,"A","F"\n'    # estreito
+    '"VEL","20-01-007","bobina",1.2,1200,900,800,2025-01-01,"A","F"\n'    # o escolhido
+    '"NOV","20-01-007","bobina",1.2,1200,900,700,2026-11-01,"A","F"\n'
 )
 
 

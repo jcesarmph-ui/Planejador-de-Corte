@@ -4,7 +4,7 @@ from planos.regras.plano import Faixa, Preparacao, calcular_plano, calcular_prep
 
 
 def test_pesos_proporcionais_e_passadas():
-    # exemplo do plano A: 785 (máx 450) + 600 (máx 400) em mãe de 1.400 mm, 1.400 kg
+    # exemplo do plano A: 785 (máx 450) + 600 (máx 400) em bobina de 1.400 mm, 1.400 kg
     prep = Preparacao(1400, [Faixa(785, 450), Faixa(600, 400)])
     r = calcular_preparacao(1400, prep)
     assert r.erros == []
@@ -28,7 +28,7 @@ def test_peso_exato_no_limite_nao_sobra_passada():
 
 def test_faixas_maiores_que_a_mae():
     r = calcular_preparacao(1000, Preparacao(500, [Faixa(600), Faixa(500)]))
-    assert any("mais que a mãe" in e for e in r.erros)
+    assert any("mais que a bobina" in e for e in r.erros)
 
 
 def test_erros_basicos():

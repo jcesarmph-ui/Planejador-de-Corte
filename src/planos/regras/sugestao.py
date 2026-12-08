@@ -56,7 +56,7 @@ def _br(valor: float, casas: int = 1) -> str:
 def _util(lotes: pd.DataFrame, largura_mae: float | None) -> pd.Series:
     util = lotes["saldo_kg"] >= saldo_minimo_kg()
     if largura_mae:
-        util &= lotes["largura_mm"] >= largura_mae - 0.5  # lote mais estreito não rende o plano da mãe
+        util &= lotes["largura_mm"] >= largura_mae - 0.5  # lote mais estreito não rende o plano da bobina
     return util
 
 
@@ -82,7 +82,7 @@ def tabela_de_lotes(lotes: pd.DataFrame, largura_mae: float | None, sugerido: st
 
 
 def sugerir_lote(lotes: pd.DataFrame, largura_mae: float | None = None) -> Sugestao | None:
-    """O lote mais antigo com saldo útil (e largura da mãe, se informada); None se não houver."""
+    """O lote mais antigo com saldo útil (e largura da bobina, se informada); None se não houver."""
     if lotes.empty:
         return None
     ordenados = lotes.sort_values("data", kind="stable")

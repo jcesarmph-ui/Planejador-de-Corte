@@ -1,4 +1,4 @@
-"""Tela 'Sugestões': qual lote da mãe cortar primeiro (FIFO) e o porquê, com dados."""
+"""Tela 'Sugestões': qual lote da bobina cortar primeiro (FIFO) e o porquê, com dados."""
 
 import pandas as pd
 from PySide6.QtCore import Qt, Signal
@@ -52,7 +52,7 @@ class PaginaSugestoes(QWidget):
         raiz.addWidget(self.aviso_premissas)
         escolha = QHBoxLayout()
         self.busca = QLineEdit()
-        self.busca.setPlaceholderText("Buscar bobina mãe por código ou descrição")
+        self.busca.setPlaceholderText("Buscar bobina por código ou descrição")
         self.busca.setClearButtonEnabled(True)
         self.combo = QComboBox()
         self.combo.installEventFilter(self._filtro)
@@ -146,7 +146,7 @@ class PaginaSugestoes(QWidget):
     def _opcoes(self) -> pd.DataFrame:
         if self._maes is None or self._estoque is None:
             return pd.DataFrame(columns=["mae", "descricao", "saldo_t"])
-        est = self._estoque[self._estoque["tipo"] == "bobina mãe"].groupby("codigo")["saldo_kg"].sum()
+        est = self._estoque[self._estoque["tipo"] == "bobina"].groupby("codigo")["saldo_kg"].sum()
         o = self._maes[["mae", "descricao"]].copy()
         o["saldo_t"] = o["mae"].map(est / 1000)
         return o.dropna(subset=["saldo_t"]).sort_values("saldo_t", ascending=False)
@@ -173,13 +173,13 @@ class PaginaSugestoes(QWidget):
             self._sugestao = None
             self.lote.setText("-")
             self.sub.setText("")
-            self.porque.setText("Escolha uma bobina mãe que tenha estoque.")
+            self.porque.setText("Escolha uma bobina que tenha estoque.")
             self.fonte.setText("")
             self.modelo.definir(pd.DataFrame(columns=[c for c, _ in COLUNAS]))
             self.usar.setEnabled(False)
             return
         lotes = lotes_da_mae(codigo, self._estoque)
-        lotes = lotes[lotes["tipo"] == "bobina mãe"]
+        lotes = lotes[lotes["tipo"] == "bobina"]
         largura = self._maes.loc[self._maes["mae"] == codigo, "largura_mm"].iloc[0]
         largura = None if pd.isna(largura) else float(largura)
         self._sugestao = s = sugerir_lote(lotes, largura)
@@ -192,7 +192,7 @@ class PaginaSugestoes(QWidget):
         self.k_saldo[2].setText("Saldo (R)")
         if s is None:
             self.lote.setText("Sem lote útil")
-            self.sub.setText("Todos os lotes têm saldo residual ou largura menor que a da mãe.")
+            self.sub.setText("Todos os lotes têm saldo residual ou largura menor que a da bobina.")
             self.porque.setText("")
             self.fonte.setText("")
             self.k_recentes[1].setText("0 lotes")

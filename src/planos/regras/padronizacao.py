@@ -1,4 +1,4 @@
-"""Nomes que se repetem (cliente, material, mãe): nunca deixar o mesmo nome virar dois."""
+"""Nomes que se repetem (cliente, material, bobina): nunca deixar o mesmo nome virar dois."""
 
 import difflib
 from collections import Counter

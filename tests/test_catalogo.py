@@ -21,8 +21,8 @@ FILHAS = CAB + (
 )
 ESTOQUE = (
     '"lote","codigo","tipo","espessura_mm","largura_mm","entrada_kg","saldo_kg","data","local","fornecedor"\n'
-    '"L1","20-01-007","bobina mãe",1.2,1200,5000,4000,2020-01-01,"A","F"\n'
-    '"L2","20-01-007","bobina mãe",1.2,1200,5000,1000,2026-12-01,"A","F"\n'
+    '"L1","20-01-007","bobina",1.2,1200,5000,4000,2020-01-01,"A","F"\n'
+    '"L2","20-01-007","bobina",1.2,1200,5000,1000,2026-12-01,"A","F"\n'
     '"L3","SB-001","sobra",1.2,40,10,10,2020-01-01,"A","F"\n'
 )
 
@@ -41,7 +41,7 @@ def test_itens_da_mae_marca_quem_cabe(dados):
     itens = itens_da_mae("20-01-007", maes, filhas)
     assert list(itens["nno"]) == ["A", "B"]  # quem cabe primeiro
     assert list(itens["cabe"]) == [True, False]
-    assert itens["motivo"].iloc[1] == "Mais largo que a mãe"
+    assert itens["motivo"].iloc[1] == "Mais largo que a bobina"
 
 
 def test_espessura_diferente_nao_cabe(dados):
@@ -49,7 +49,7 @@ def test_espessura_diferente_nao_cabe(dados):
     filhas.loc[filhas["nno"] == "A", ["esp_min", "esp_max"]] = [2.0, 2.2]
     itens = itens_da_mae("20-01-007", maes, filhas).set_index("nno")
     assert not itens.loc["A", "cabe"]
-    assert itens.loc["A", "motivo"] == "Espessura diferente da mãe"
+    assert itens.loc["A", "motivo"] == "Espessura diferente da bobina"
 
 
 def test_mae_sem_largura_nao_afirma_que_cabe(dados):

@@ -9,7 +9,7 @@ from planos.interface.janela import JanelaPrincipal
 
 CSV = (
     '"lote","codigo","tipo","espessura_mm","largura_mm","entrada_kg","saldo_kg","data","local","fornecedor"\n'
-    '"L1","20-01-001","bobina mãe",1.2,1200,5000,4000,2020-01-01,"A-01","Forn Alfa"\n'
+    '"L1","20-01-001","bobina",1.2,1200,5000,4000,2020-01-01,"A-01","Forn Alfa"\n'
     '"L2","SB-001","sobra",1.2,40,100,80,2020-06-01,"B-02","Forn Beta"\n'
 )
 
@@ -21,7 +21,7 @@ def test_janela_mostra_estoque_e_filtra(tmp_path):
     arquivo.write_text(CSV, encoding="utf-8")
     janela = JanelaPrincipal(arquivo)
     assert janela.modelo.rowCount() == 2
-    assert janela.tipo.count() == 3  # todos + bobina mãe + sobra
+    assert janela.tipo.count() == 3  # todos + bobina + sobra
     janela.busca.setText("beta")
     assert janela.modelo.rowCount() == 1
     assert janela.kpi_parados.valor.text() == "1"
@@ -61,7 +61,7 @@ def test_pagina_plano_calcula(tmp_path):
     arquivo.write_text(CSV, encoding="utf-8")
     janela = JanelaPrincipal(arquivo)
     pagina = janela.pagina_plano
-    assert pagina.combo.count() == 2  # bobina mãe + sobra, FIFO
+    assert pagina.combo.count() == 2  # bobina + sobra, FIFO
     pagina.combo.setCurrentIndex(0)  # L1: 1200 mm, 4000 kg (o mais antigo)
     cartao = pagina.adicionar_preparacao()
     cartao.peso.setValue(1000)

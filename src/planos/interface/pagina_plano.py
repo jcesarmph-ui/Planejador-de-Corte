@@ -152,7 +152,7 @@ class PaginaPlano(QWidget):
         raiz.addWidget(self.aviso_premissas)
         escolha = QHBoxLayout()
         self.busca = QLineEdit()
-        self.busca.setPlaceholderText("Buscar lote ou código (bobina mãe ou sobra)")
+        self.busca.setPlaceholderText("Buscar lote ou código (bobina ou sobra)")
         self.busca.setClearButtonEnabled(True)
         self.combo = QComboBox()
         self.combo.installEventFilter(self._filtro)
@@ -212,7 +212,7 @@ class PaginaPlano(QWidget):
     def definir_estoque(self, estoque: pd.DataFrame | None) -> None:
         if estoque is None:
             return
-        base = estoque[estoque["tipo"].isin(["bobina mãe", "sobra"]) & (estoque["saldo_kg"] > 0)]
+        base = estoque[estoque["tipo"].isin(["bobina", "sobra"]) & (estoque["saldo_kg"] > 0)]
         self._lotes = base.sort_values("data", kind="stable").reset_index(drop=True)
         self._preencher_combo()
 

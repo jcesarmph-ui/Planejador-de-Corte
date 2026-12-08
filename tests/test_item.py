@@ -28,7 +28,7 @@ def test_erros_de_cadastro():
     assert any("N.Nº" in e for e in erros) and any("cliente" in e for e in erros)
     item = item_ok()
     item["receita"]["preparacoes"][0]["faixas"][0]["largura_mm"] = 900
-    assert any("mais que a mãe" in e for e in validar_item(item, set(), 1400))
+    assert any("mais que a bobina" in e for e in validar_item(item, set(), 1400))
     item["receita"]["preparacoes"] = []
     assert any("ao menos uma preparação" in e for e in validar_item(item, set(), 1400))
 

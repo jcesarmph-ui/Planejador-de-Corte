@@ -1,4 +1,4 @@
-"""Desenho das faixas de uma preparação, na proporção da largura da bobina mãe."""
+"""Desenho das faixas de uma preparação, na proporção da largura da bobina."""
 
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QPainter, QPen

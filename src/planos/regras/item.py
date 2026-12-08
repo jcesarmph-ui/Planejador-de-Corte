@@ -22,7 +22,7 @@ def validar_item(item: dict, nnos_existentes: set[str], largura_mae: float | Non
         erros.append("Informe o N.Nº (nosso número).")
     elif e_novo and nno.lower() in {n.lower() for n in nnos_existentes}:
         erros.append(f"O N.Nº {nno} já existe.")
-    for campo, rotulo in (("cliente", "o cliente"), ("material", "o material"), ("mae", "a bobina mãe")):
+    for campo, rotulo in (("cliente", "o cliente"), ("material", "o material"), ("mae", "a bobina")):
         if not item.get(campo, "").strip():
             erros.append(f"Informe {rotulo}.")
     if item.get("espessura_mm", 0) <= 0:
@@ -37,7 +37,7 @@ def validar_item(item: dict, nnos_existentes: set[str], largura_mae: float | Non
         elif largura_mae:
             usado = sum(f["largura_mm"] for f in prep["faixas"])
             if usado > largura_mae + 1e-9:
-                erros.append(f"Preparação {i}: faixas somam {usado:g} mm, mais que a mãe ({largura_mae:g} mm).")
+                erros.append(f"Preparação {i}: faixas somam {usado:g} mm, mais que a bobina ({largura_mae:g} mm).")
         if any(f["largura_mm"] <= 0 for f in prep["faixas"]):
             erros.append(f"Preparação {i}: toda faixa precisa de largura.")
     return erros

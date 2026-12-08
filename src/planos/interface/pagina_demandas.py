@@ -1,4 +1,4 @@
-"""Tela 'Demandas': carteira de pedidos em aberto + melhor combinação de itens para a bobina mãe."""
+"""Tela 'Demandas': carteira de pedidos em aberto + melhor combinação de itens para a bobina."""
 
 from pathlib import Path
 
@@ -72,7 +72,7 @@ class PaginaDemandas(QWidget):
         raiz.addWidget(self.aviso_premissas)
         topo = QHBoxLayout()
         self.busca = QLineEdit()
-        self.busca.setPlaceholderText("Buscar bobina mãe por código ou descrição")
+        self.busca.setPlaceholderText("Buscar bobina por código ou descrição")
         self.busca.setClearButtonEnabled(True)
         self.combo = QComboBox()
         self.combo.installEventFilter(self._filtro)
@@ -208,7 +208,7 @@ class PaginaDemandas(QWidget):
     def _preencher_combo(self) -> None:
         if self._maes is None or self._estoque is None:
             return
-        est = self._estoque[self._estoque["tipo"] == "bobina mãe"].groupby("codigo")["saldo_kg"].sum()
+        est = self._estoque[self._estoque["tipo"] == "bobina"].groupby("codigo")["saldo_kg"].sum()
         o = self._maes[["mae", "descricao"]].copy()
         o["saldo_t"] = o["mae"].map(est / 1000)
         o = o.dropna(subset=["saldo_t"]).sort_values("saldo_t", ascending=False)
@@ -233,12 +233,12 @@ class PaginaDemandas(QWidget):
         if self._carteira is None or codigo is None or self._filhas is None or self._estoque is None:
             return
         linha = self._maes[self._maes["mae"] == codigo].iloc[0]
-        lotes = self._estoque[(self._estoque["codigo"] == codigo) & (self._estoque["tipo"] == "bobina mãe")]
+        lotes = self._estoque[(self._estoque["codigo"] == codigo) & (self._estoque["tipo"] == "bobina")]
         largura = None if pd.isna(linha["largura_mm"]) else float(linha["largura_mm"])
         sug = sugerir_lote(lotes, largura)
         if sug is None or largura is None:
             self.titulo.setText("Sem lote útil")
-            self.porque.setText("Esta mãe não tem lote com saldo útil e largura cadastrada.")
+            self.porque.setText("Esta bobina não tem lote com saldo útil e largura cadastrada.")
             self.modelo.definir(pd.DataFrame(columns=[c for c, _ in COLUNAS]))
             return
         compativeis = itens_da_mae(codigo, self._maes, self._filhas)
@@ -264,14 +264,14 @@ class PaginaDemandas(QWidget):
         tabela = pd.DataFrame(linhas, columns=[c for c, _ in COLUNAS])
         self.modelo.definir(tabela.sort_values("entra", ascending=False, kind="stable"))
         self.k[0][1].setText(str(len(pedidos)))
-        self.k[0][2].setText("compatíveis com a mãe")
-        self.sub.setText(f"Mãe {codigo} · {_br(largura, 0)} mm · lote {sug.lote['lote']} (FIFO) · "
+        self.k[0][2].setText("compatíveis com a bobina")
+        self.sub.setText(f"Bobina {codigo} · {_br(largura, 0)} mm · lote {sug.lote['lote']} (FIFO) · "
                          f"{_br(saldo, 0)} kg · {sug.lote['dias_estoque']} dias em estoque")
         notas = []
         if sem:
             notas.append(f"Sem cadastro/largura no catálogo: {', '.join(sorted(set(sem)))}.")
         if len(fora):
-            notas.append(f"{len(fora)} pedido(s) da carteira não são desta mãe.")
+            notas.append(f"{len(fora)} pedido(s) da carteira não são desta bobina.")
         self.aviso.setText(" ".join(notas) + " Carteira de exemplo: a real vem do diretor comercial ou do ERP.")
         if comb is None:
             self.titulo.setText("Nenhum pedido cabe")

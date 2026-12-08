@@ -2,7 +2,7 @@
 
 Hipótese de trabalho (ainda a confirmar com o PCP): todas as faixas de uma passada têm o mesmo
 comprimento, então o peso de cada faixa é proporcional à sua largura em relação à largura da
-bobina mãe; passadas = ceil(peso da faixa / kg máx. do rolo).
+bobina; passadas = ceil(peso da faixa / kg máx. do rolo).
 """
 
 import math
@@ -51,7 +51,7 @@ class ResultadoPlano:
 def calcular_preparacao(largura_mae_mm: float, prep: Preparacao) -> ResultadoPreparacao:
     erros: list[str] = []
     if largura_mae_mm <= 0:
-        erros.append("Largura da bobina mãe inválida.")
+        erros.append("Largura da bobina inválida.")
     if prep.peso_kg <= 0:
         erros.append("Informe o peso da preparação.")
     if not prep.faixas:
@@ -61,7 +61,7 @@ def calcular_preparacao(largura_mae_mm: float, prep: Preparacao) -> ResultadoPre
     if any(f.largura_mm <= 0 for f in prep.faixas):
         erros.append("Toda faixa precisa de largura maior que zero.")
     if refilo < -1e-9:
-        erros.append(f"As faixas somam {usado:g} mm, mais que a mãe ({largura_mae_mm:g} mm).")
+        erros.append(f"As faixas somam {usado:g} mm, mais que a bobina ({largura_mae_mm:g} mm).")
 
     calculadas = []
     for f in prep.faixas:

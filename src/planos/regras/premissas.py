@@ -40,16 +40,16 @@ CATALOGO = [
              "Sugestões e Demandas", "kg", 20, 0, 100000, 0),
     Premissa("limite_aviso_dias", "Dias parado para virar aviso amarelo",
              "Lote parado há mais que isso é destacado e priorizado no FIFO.",
-             "Estoque, Itens e mães, Plano, Sugestões, Demandas", "dias", 180, 1, 3650, 0),
+             "Estoque, Itens e bobinas, Plano, Sugestões, Demandas", "dias", 180, 1, 3650, 0),
     Premissa("passadas", "Peso por faixa e número de passadas",
              "Hipótese ainda não confirmada com a produção.", "Plano de corte, Item novo, Demandas, E-mail",
              texto_valor=("Todas as faixas de uma passada têm o mesmo comprimento: o peso de cada faixa é "
-                          "proporcional à largura dela sobre a largura da mãe (o refilo também pesa). "
+                          "proporcional à largura dela sobre a largura da bobina (o refilo também pesa). "
                           "Passadas = peso da faixa ÷ kg máximo do rolo, arredondado para cima.")),
-    Premissa("cabe", "Quando um item cabe em uma bobina mãe",
-             "Regra usada para listar os itens que saem de cada mãe.", "Itens e mães, Demandas",
-             texto_valor=("O item cabe quando a largura nominal dele é menor ou igual à da mãe e a "
-                          "espessura da mãe está entre a espessura mínima e a máxima do item. Não "
+    Premissa("cabe", "Quando um item cabe em uma bobina",
+             "Regra usada para listar os itens que saem de cada bobina.", "Itens e bobinas, Demandas",
+             texto_valor=("O item cabe quando a largura nominal dele é menor ou igual à da bobina e a "
+                          "espessura da bobina está entre a espessura mínima e a máxima do item. Não "
                           "considera material, norma nem exigência de cada cliente.")),
     Premissa("faixas_risco", "Faixas de risco do FIFO e histórico de margem",
              "Percentuais da análise de vendas; as faixas de 31 a 90 e de 91 a 180 dias vieram "
@@ -59,11 +59,11 @@ CATALOGO = [
                           "3,0% (lotes antigos e baratos). Base: 970 vendas, mai-out/2026.")),
     Premissa("sugestao_lote", "Qual lote é sugerido primeiro",
              "FIFO com filtros simples.", "Sugestões e Demandas",
-             texto_valor=("O lote mais antigo da mãe que tenha saldo útil e largura igual ou maior que a "
-                          "da mãe. O FIFO não considera preço de entrada nem cliente de preço fixo.")),
+             texto_valor=("O lote mais antigo da bobina que tenha saldo útil e largura igual ou maior que a "
+                          "da bobina. O FIFO não considera preço de entrada nem cliente de preço fixo.")),
     Premissa("otimizacao", "Como a combinação de pedidos é escolhida",
              "Critério do cutting stock.", "Demandas",
-             texto_valor=("Escolhe o conjunto de pedidos que usa mais largura da mãe (menos sobra). "
+             texto_valor=("Escolhe o conjunto de pedidos que usa mais largura da bobina (menos sobra). "
                           "Empate: menos faixas e prazo mais curto. Cada pedido entra uma vez, numa só "
                           "passada; a carteira real ainda não foi testada.")),
 ]

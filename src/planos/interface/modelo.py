@@ -126,12 +126,12 @@ class ModeloItens(ModeloTabela):
     def destaque(self, campo, valor, linha):
         if campo == "cabe":
             if valor:
-                return (VERDE, QColor("#1b5e20"), "Largura do item menor ou igual à da mãe e espessura da mãe dentro da faixa do item.")
-            return (AMARELO, QColor("#000000"), "Não sai desta mãe: veja o motivo na última coluna.")
+                return (VERDE, QColor("#1b5e20"), "Largura do item menor ou igual à da bobina e espessura da bobina dentro da faixa do item.")
+            return (AMARELO, QColor("#000000"), "Não sai desta bobina: veja o motivo na última coluna.")
         return None
 
 
-COLUNAS_MAES = [("mae", "Mãe"), ("descricao", "Descrição"), ("lotes", "Lotes"), ("saldo_t", "Saldo (t)"),
+COLUNAS_MAES = [("mae", "Bobina"), ("descricao", "Descrição"), ("lotes", "Lotes"), ("saldo_t", "Saldo (t)"),
                 ("itens", "Itens")]
 FORMATOS_MAES = {"lotes": 0, "saldo_t": 1, "itens": 0}
 

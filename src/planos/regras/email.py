@@ -19,7 +19,7 @@ def texto(plano: dict) -> str:
     linhas = [
         "Segue o plano de corte.",
         "",
-        f"Bobina mãe: {plano['codigo']} · {plano['descricao']}",
+        f"Bobina: {plano['codigo']} · {plano['descricao']}",
         (f"Lote: {plano['lote']} · {_br(plano['espessura_mm'], 2)} x {_br(plano['largura_mm'], 0)} mm · "
          f"saldo {_br(plano['saldo_kg'])} kg · local {plano.get('local') or '-'}"),
         f"OF: {plano.get('of') or 'a definir'}",
@@ -44,14 +44,14 @@ def html(plano: dict, introducao: bool = True) -> str:
     partes = [
         "<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1c2a22\">",
         "<p>Segue o plano de corte.</p>" if introducao else "",
-        (f"<p><b>Bobina mãe:</b> {e(plano['codigo'])} · {e(plano['descricao'])}<br>"
+        (f"<p><b>Bobina:</b> {e(plano['codigo'])} · {e(plano['descricao'])}<br>"
          f"<b>Lote:</b> {e(plano['lote'])} · {_br(plano['espessura_mm'], 2)} × {_br(plano['largura_mm'], 0)} mm · "
          f"saldo {_br(plano['saldo_kg'])} kg · local {e(plano.get('local') or '-')}<br>"
          f"<b>OF:</b> {e(plano.get('of') or 'a definir')}</p>"),
     ]
     for i, p in enumerate(plano["preparacoes"], 1):
         partes.append(f"<p><b>Preparação {i}</b> · {_br(p['peso_kg'])} kg</p>")
-        # desenho das faixas na proporção da mãe
+        # desenho das faixas na proporção da bobina
         def cor(k, f):
             return "#9ccfb0" if f["sobra"] else ("#1f3d2f" if k % 2 == 0 else "#2f6b4f")
 

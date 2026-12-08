@@ -1,4 +1,4 @@
-"""Tela 'Itens e mães': escolhe a bobina mãe e mostra os lotes (FIFO) e os itens que saem dela."""
+"""Tela 'Itens e bobinas': escolhe a bobina e mostra os lotes (FIFO) e os itens que saem dela."""
 
 import pandas as pd
 from PySide6.QtCore import Qt
@@ -52,10 +52,10 @@ class PaginaMaes(QWidget):
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.setSpacing(12)
 
-        # esquerda: lista de mães
+        # esquerda: lista de bobinas
         esquerda = QVBoxLayout()
         self.busca = QLineEdit()
-        self.busca.setPlaceholderText("Buscar mãe por código ou descrição")
+        self.busca.setPlaceholderText("Buscar bobina por código ou descrição")
         self.busca.setClearButtonEnabled(True)
         self.so_estoque = QCheckBox("Só com estoque")
         self.so_estoque.setChecked(True)
@@ -72,7 +72,7 @@ class PaginaMaes(QWidget):
         self.cartao = QFrame()
         self.cartao.setObjectName("cartao")
         cx = QVBoxLayout(self.cartao)
-        self.titulo_mae = QLabel("Escolha uma bobina mãe na lista")
+        self.titulo_mae = QLabel("Escolha uma bobina na lista")
         self.titulo_mae.setObjectName("kpi_valor")
         self.resumo = QLabel("")
         self.resumo.setObjectName("kpi_rotulo")
@@ -80,7 +80,7 @@ class PaginaMaes(QWidget):
         cx.addWidget(self.resumo)
         direita.addWidget(self.cartao)
         self.rotulo_lotes = QLabel("Lotes em estoque (mais antigo primeiro)")
-        self.rotulo_itens = QLabel("Itens que saem desta mãe")
+        self.rotulo_itens = QLabel("Itens que saem desta bobina")
         for r in (self.rotulo_lotes, self.rotulo_itens):
             r.setObjectName("kpi_rotulo")
         self.tabela_lotes = _tabela(self.modelo_lotes)
@@ -110,7 +110,7 @@ class PaginaMaes(QWidget):
             return pd.DataFrame(columns=["mae", "descricao", "lotes", "saldo_t", "itens"])
         lista = self._maes[["mae", "descricao"]].copy()
         if self._estoque is not None:
-            mae_est = self._estoque[self._estoque["tipo"] == "bobina mãe"].groupby("codigo")["saldo_kg"]
+            mae_est = self._estoque[self._estoque["tipo"] == "bobina"].groupby("codigo")["saldo_kg"]
             lista["lotes"] = lista["mae"].map(mae_est.count()).fillna(0).astype(int)
             lista["saldo_t"] = lista["mae"].map(mae_est.sum() / 1000).fillna(0.0)
         else:

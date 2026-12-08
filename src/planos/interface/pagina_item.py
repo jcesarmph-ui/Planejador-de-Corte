@@ -101,7 +101,7 @@ class PaginaItem(QWidget):
         self.peso_rolo = _spin(" kg", 50000, 0, self._filtro)
         campos = [("N.Nº (nosso número)", self.nno), ("Cód. cliente (parceiro)", self.cod_cliente),
                   ("Cliente", self.cliente), ("Tipo", self.tipo), ("Espessura", self.espessura),
-                  ("Largura", self.largura), ("Material", self.material), ("Bobina mãe", self.mae),
+                  ("Largura", self.largura), ("Material", self.material), ("Bobina", self.mae),
                   ("Peso máx. do rolo", self.peso_rolo)]
         for i, (rot, w) in enumerate(campos):
             g.addWidget(QLabel(rot), i * 2, 0)
@@ -229,7 +229,7 @@ class PaginaItem(QWidget):
         largura = self._largura_mae()
         for c in self.cartoes:
             if not largura:
-                c.rodape.setText("Escolha uma bobina mãe do catálogo para conferir as larguras.")
+                c.rodape.setText("Escolha uma bobina do catálogo para conferir as larguras.")
                 c.desenho.definir(0, None)
                 continue
             prep = Preparacao(c.peso.value() or 1000.0, [x.faixa() for x in c.linhas])

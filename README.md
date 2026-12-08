@@ -16,11 +16,11 @@
 
 ## 🎯 O que o sistema faz
 
-O sistema transforma a escolha da bobina mãe e dos itens a cortar, hoje feita à mão e enviada em e-mail de texto livre, em um fluxo conferido e rastreável:
+O sistema transforma a escolha da bobina e dos itens a cortar, hoje feita à mão e enviada em e-mail de texto livre, em um fluxo conferido e rastreável:
 
 - Trata o estoque exportado do ERP e mostra uma tabela limpa, com o tipo e a idade de cada lote.
 - Sugere o lote pelo **FIFO** (o mais antigo primeiro) e **explica a sugestão com dados**: dias parados e o que o histórico de vendas mostra sobre a margem nessa faixa de tempo.
-- Confere quais itens (filhas) podem sair de cada bobina mãe: espessura com tolerância, material e ligação cadastrada.
+- Confere quais itens podem sair de cada bobina: espessura com tolerância, material e ligação cadastrada.
 - Calcula as faixas, os pesos e as passadas, e desenha o plano.
 - Envia o plano em **e-mail organizado**, com o desenho das faixas, em rascunho no Outlook.
 - Combina, entre os pedidos em aberto, o conjunto de itens que **deixa menos sobra** (cutting stock).
@@ -93,7 +93,7 @@ flowchart LR
 |---|---|
 | Estoque tratado, com tipo e dias em estoque | **Atual** |
 | Aviso amarelo para lotes parados há mais de 180 dias | **Atual** |
-| Itens (filhas) que podem sair de cada bobina mãe | **Atual** |
+| Itens que podem sair de cada bobina | **Atual** |
 | Plano de corte com desenho, pesos e passadas | **Atual** |
 | Sugestão FIFO com o porquê, baseada em dados | **Atual** |
 | E-mail organizado em rascunho no Outlook | **Atual** |
@@ -136,8 +136,8 @@ Camadas independentes: a interface não conhece a regra de negócio, e a regra n
 <summary><b>📐 Regras de negócio consideradas</b></summary>
 
 - **Saldo (R)** é o peso que vale para ver se dá para cortar.
-- **Tipo pelo código:** bobina mãe, sobra, capa, retalho e refilo.
-- **Código da mãe = tipo de bobina** (material, espessura e largura); o **lote** é a bobina física.
+- **Tipo pelo código:** bobina, sobra, capa, retalho e refilo.
+- **Código da bobina = tipo de bobina** (material, espessura e largura); o **lote** é a bobina física.
 - **N.Nº** é o código interno do item; o código do cliente é como o item é tratado no parceiro, e, quando o item chega sem código, o N.Nº vale para os dois.
 - **FIFO** nas sobras e nas bobinas: o lote mais antigo é sugerido primeiro, com a justificativa em dados.
 - **Compatibilidade:** espessura dentro da tolerância do item, material e norma aceitos.
@@ -158,10 +158,10 @@ O cutting stock procura, entre os itens compatíveis com a bobina, o conjunto de
 ## 🗺️ Roteiro
 
 - [x] Explorar o estoque do ERP e definir o tratamento em R
-- [x] Mapear a planilha mãe/filha e a relação entre bobinas e itens
+- [x] Mapear a planilha bobina e item e a relação entre bobinas e itens
 - [x] Definir as telas e o fluxo de informações
 - [x] Tela de estoque tratado e importação da exportação
-- [x] Escolha da mãe e conferência dos itens (filhas)
+- [x] Escolha da bobina e conferência dos itens
 - [x] Plano de corte com desenho, pesos e passadas
 - [x] Sugestão FIFO com o porquê
 - [x] E-mail organizado em rascunho no Outlook

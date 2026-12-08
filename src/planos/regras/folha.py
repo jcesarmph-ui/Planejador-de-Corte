@@ -13,7 +13,7 @@ def folha_html(plano: dict) -> str:
     e = escape
     cab = (
         f"<h1 style='margin:0'>PLANO DE CORTE</h1>"
-        f"<p style='font-size:15pt;margin:4px 0'><b>Lote {e(plano['lote'])}</b> · Mãe {e(plano['codigo'])} · "
+        f"<p style='font-size:15pt;margin:4px 0'><b>Lote {e(plano['lote'])}</b> · Bobina {e(plano['codigo'])} · "
         f"<b>Local {e(plano.get('local') or '-')}</b></p>"
         f"<p style='margin:2px 0'>{e(plano.get('descricao', ''))} · {_br(plano['espessura_mm'], 2)} × "
         f"{_br(plano['largura_mm'], 0)} mm · saldo do lote {_br(plano['saldo_kg'])} kg</p>"

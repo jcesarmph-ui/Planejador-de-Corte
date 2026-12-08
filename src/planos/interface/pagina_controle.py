@@ -25,7 +25,7 @@ from planos.interface.pagina_plano import _br
 from planos.regras.estoque import _simples
 
 COLUNAS = [
-    ("salvo_em", "Salvo em"), ("lote", "Lote"), ("codigo", "Mãe"), ("itens", "Itens"),
+    ("salvo_em", "Salvo em"), ("lote", "Lote"), ("codigo", "Bobina"), ("itens", "Itens"),
     ("peso_total_kg", "Peso (kg)"), ("of", "OF"), ("status", "Status"), ("cortado_em", "Cortado em"),
     ("salvo_por", "Salvo por"), ("versao", "Versão"),
 ]
@@ -77,7 +77,7 @@ class PaginaControle(QWidget):
 
         filtros = QHBoxLayout()
         self.busca = QLineEdit()
-        self.busca.setPlaceholderText("Buscar por lote, mãe, item, OF ou quem salvou")
+        self.busca.setPlaceholderText("Buscar por lote, bobina, item, OF ou quem salvou")
         self.busca.setClearButtonEnabled(True)
         self.status = QComboBox()
         self.status.addItem("Todos os status", None)

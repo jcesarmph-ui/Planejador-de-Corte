@@ -59,7 +59,7 @@ class CartaoPlano(QFrame):
         topo.addWidget(peso)
         corpo.addLayout(topo)
 
-        local = QLabel(f"Local {plano.get('local') or '-'}  ·  Mãe {plano['codigo']}"
+        local = QLabel(f"Local {plano.get('local') or '-'}  ·  Bobina {plano['codigo']}"
                        + (f"  ·  {plano['of']}" if plano.get("of") else ""))
         local.setStyleSheet(f"font-size:{grande - 2}pt;")
         corpo.addWidget(local)
