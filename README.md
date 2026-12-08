@@ -167,6 +167,7 @@ O cutting stock procura, entre os itens compatíveis com a bobina, o conjunto de
 - [x] E-mail organizado em rascunho no Outlook
 - [x] Cadastro de item novo com receita de corte
 - [x] Cutting stock sobre os pedidos em aberto
+- [x] Controle dos planos gerados (montado, enviado e cortado, com data)
 - [ ] Automação com o ERP e o n8n
 
 ---

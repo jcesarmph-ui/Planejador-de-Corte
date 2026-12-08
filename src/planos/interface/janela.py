@@ -25,6 +25,7 @@ from planos.dados.catalogo import CatalogoInvalido, carregar_filhas, carregar_ma
 from planos.dados.estoque import EstoqueInvalido, carregar_estoque
 from planos.interface.componentes import FiltroRodaDoMouse
 from planos.interface.modelo import ModeloEstoque
+from planos.interface.pagina_controle import PaginaControle
 from planos.interface.pagina_demandas import PaginaDemandas
 from planos.interface.pagina_email import PaginaEmail
 from planos.interface.pagina_item import PaginaItem
@@ -33,9 +34,9 @@ from planos.interface.pagina_plano import PaginaPlano
 from planos.interface.pagina_sugestoes import PaginaSugestoes
 from planos.regras.estoque import LIMITE_AVISO_DIAS, filtrar, resumo
 
-SECOES = ["Estoque", "Itens e mães", "Item novo", "Plano de corte", "Sugestões", "Demandas", "E-mail"]
+SECOES = ["Estoque", "Itens e mães", "Item novo", "Plano de corte", "Sugestões", "Demandas", "E-mail", "Controle"]
 PAGINAS = {i: i for i in range(len(SECOES))}  # posição na barra -> página do QStackedWidget
-P_PLANO, P_EMAIL = 3, 6
+P_PLANO, P_EMAIL, P_CONTROLE = 3, 6, 7
 
 
 class Kpi(QFrame):
@@ -158,6 +159,8 @@ class JanelaPrincipal(QMainWindow):
     def _ir_para(self, pagina: int) -> None:
         if pagina == P_EMAIL:
             self.pagina_email.atualizar()
+        if pagina == P_CONTROLE:
+            self.pagina_controle.atualizar()
         self.paginas.setCurrentIndex(pagina)
 
     def _marcar_botao(self, pagina: int) -> None:
@@ -238,6 +241,8 @@ class JanelaPrincipal(QMainWindow):
         self.paginas.addWidget(self.pagina_demandas)
         self.pagina_email = PaginaEmail(self._pasta_catalogo, self._plano_para_email)
         self.paginas.addWidget(self.pagina_email)
+        self.pagina_controle = PaginaControle(self._pasta_catalogo)
+        self.paginas.addWidget(self.pagina_controle)
         self.paginas.currentChanged.connect(self._marcar_botao)
         caixa.addWidget(self.paginas, 1)
         return area
@@ -303,6 +308,8 @@ class JanelaPrincipal(QMainWindow):
             self.carregar(Path(arquivo))
 
     def _recarregar_se_mudou(self) -> None:
+        if self.paginas.currentIndex() == P_CONTROLE:
+            self.pagina_controle.atualizar()  # vê o que os outros salvaram
         if self._caminho and self._caminho.exists() and self._caminho.stat().st_mtime != self._mtime:
             self.carregar(self._caminho)
 

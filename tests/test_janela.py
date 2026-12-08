@@ -195,3 +195,32 @@ def test_demandas_sugere_combinacao_e_usa_no_plano(tmp_path):
     assert [x.item.text() for x in plano.cartoes[0].linhas] == ["62-1", "62-2"]
     assert plano.cartoes[0].peso.value() == 4000
     assert plano.resultado.erros == []
+
+
+def test_controle_lista_planos_e_marca_cortado(tmp_path):
+    QApplication.instance() or QApplication([])
+    (tmp_path / "e.csv").write_text(CSV, encoding="utf-8")
+    janela = JanelaPrincipal(tmp_path / "e.csv", tmp_path)
+    email = janela.pagina_email
+    email.abrir_arquivo = lambda a: None
+    cartao = janela.pagina_plano.adicionar_preparacao()
+    cartao.peso.setValue(1000)
+    linha = cartao.adicionar_faixa()
+    linha.largura.setValue(1200)
+    linha.item.setText("62-025")
+    email.of.setText("OF-9")
+    email.criar_rascunho()
+    controle = janela.pagina_controle
+    janela._ir_para(7)
+    assert controle.modelo.rowCount() == 1
+    assert controle.modelo.valor(0, "status") == "Rascunho" and controle.modelo.valor(0, "itens") == "62-025"
+    controle.tela.selectRow(0)
+    controle._atualizar_botoes()
+    assert controle.botao_enviado.isEnabled() and controle.botao_cortado.isEnabled()
+    controle._marcar("Cortado")
+    assert controle.modelo.valor(0, "status") == "Cortado"
+    assert controle.k_abertos[1].text() == "0"
+    controle.busca.setText("OF-9")
+    assert controle.modelo.rowCount() == 1
+    controle.busca.setText("inexistente")
+    assert controle.modelo.rowCount() == 0

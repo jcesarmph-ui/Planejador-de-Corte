@@ -23,6 +23,8 @@ def formatar(campo: str, valor, formatos: dict) -> str:
     formato = formatos.get(campo)
     if formato == "data":
         return valor.strftime("%d/%m/%Y")
+    if formato == "data_hora":
+        return valor.strftime("%d/%m/%Y %H:%M")
     if formato == "sim_nao":
         return "Sim" if valor else "Não"
     if isinstance(formato, int):
@@ -72,7 +74,7 @@ class ModeloTabela(QAbstractTableModel):
         if papel == Qt.TextAlignmentRole:
             numerico = isinstance(self._formatos.get(campo), int) and not isinstance(
                 self._formatos.get(campo), bool)
-            if numerico or self._formatos.get(campo) == "data":
+            if numerico or self._formatos.get(campo) in ("data", "data_hora"):
                 return int(Qt.AlignRight | Qt.AlignVCenter)
             return None
         marca = self.destaque(campo, valor, indice.row())

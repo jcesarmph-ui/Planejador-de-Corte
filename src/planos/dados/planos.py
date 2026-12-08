@@ -11,7 +11,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
-STATUS = ("Rascunho", "Enviado")
+STATUS = ("Rascunho", "Enviado", "Cortado")
 
 
 class ConflitoDeEdicao(Exception):
@@ -64,10 +64,18 @@ class RepositorioJson:
         os.replace(tmp, arquivo)
         return registro
 
-    def marcar_enviado(self, id_plano: str) -> dict:
+    def marcar(self, id_plano: str, status: str) -> dict:
+        """Muda o status (Rascunho, Enviado ou Cortado), gerando uma nova versão."""
+        if status not in STATUS:
+            raise ValueError(f"Status inválido: {status}")
         atual = self.carregar(id_plano)
-        return self.salvar({k: v for k, v in atual.items() if k not in ("id", "versao", "status", "salvo_por", "salvo_em")},
-                           id_plano, atual["versao"], status="Enviado")
+        resto = {k: v for k, v in atual.items() if k not in ("id", "versao", "status", "salvo_por", "salvo_em")}
+        if status == "Cortado":
+            resto["cortado_em"] = datetime.now().isoformat(timespec="seconds")
+        return self.salvar(resto, id_plano, atual["versao"], status=status)
+
+    def marcar_enviado(self, id_plano: str) -> dict:
+        return self.marcar(id_plano, "Enviado")
 
 
 def _seguro(texto: str) -> str:
