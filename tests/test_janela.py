@@ -34,3 +34,22 @@ def test_arquivo_ruim_mostra_erro(tmp_path):
     janela = JanelaPrincipal(arquivo)
     assert not janela.aviso.isHidden()
     assert "Colunas ausentes" in janela.aviso.text()
+
+
+def test_pagina_maes_mostra_lotes_e_itens(tmp_path):
+    QApplication.instance() or QApplication([])
+    (tmp_path / "e.csv").write_text(CSV.replace("20-01-001", "20-01-007"), encoding="utf-8")
+    (tmp_path / "maes.csv").write_text(
+        '"mae","descricao","classificacao","espessura_mm","largura_mm","especificacao"\n'
+        '"20-01-007","1,2 X 1200","SAE",1.2,1200,"SAE"\n', encoding="utf-8")
+    (tmp_path / "filhas.csv").write_text(
+        '"cod_cliente","nno","espessura_mm","esp_min","esp_max","largura_mm","larg_min","larg_max",'
+        '"tipo","mae","material","cliente","peso_max_rolo_kg"\n'
+        '"A","A",1.2,1.1,1.3,600,600,610,"ROLO","20-01-007","SAE","Cli",450\n', encoding="utf-8")
+    janela = JanelaPrincipal(tmp_path / "e.csv", tmp_path)
+    pagina = janela.pagina_maes
+    assert pagina.modelo_maes.rowCount() == 1  # só com estoque
+    pagina.mostrar("20-01-007")
+    assert pagina.modelo_lotes.rowCount() == 1
+    assert pagina.modelo_itens.rowCount() == 1
+    assert "1 de 1 itens cabem" in pagina.resumo.text()

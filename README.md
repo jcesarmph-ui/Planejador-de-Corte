@@ -161,7 +161,7 @@ O cutting stock procura, entre os itens compatíveis com a bobina, o conjunto de
 - [x] Mapear a planilha mãe/filha e a relação entre bobinas e itens
 - [x] Definir as telas e o fluxo de informações
 - [x] Tela de estoque tratado e importação da exportação
-- [ ] Escolha da mãe e conferência dos itens (filhas)
+- [x] Escolha da mãe e conferência dos itens (filhas)
 - [ ] Plano de corte com desenho, pesos e passadas
 - [ ] Sugestão FIFO com o porquê
 - [ ] E-mail organizado em rascunho no Outlook

@@ -22,7 +22,8 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setStyleSheet(folha_de_estilo())
     csv = pasta_de_dados() / "estoque_limpo.csv"
-    janela = JanelaPrincipal(csv if csv.exists() else None)
+    pasta = pasta_de_dados()
+    janela = JanelaPrincipal(csv if csv.exists() else None, pasta)
     janela.showMaximized()
     return app.exec()
 

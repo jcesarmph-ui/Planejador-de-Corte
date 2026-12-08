@@ -14,17 +14,21 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMainWindow,
     QPushButton,
+    QStackedWidget,
     QTableView,
     QVBoxLayout,
     QWidget,
 )
 
 from planos import __version__
+from planos.dados.catalogo import CatalogoInvalido, carregar_filhas, carregar_maes
 from planos.dados.estoque import EstoqueInvalido, carregar_estoque
 from planos.interface.modelo import ModeloEstoque
+from planos.interface.pagina_maes import PaginaMaes
 from planos.regras.estoque import LIMITE_AVISO_DIAS, filtrar, resumo
 
 SECOES = ["Estoque", "Itens e mães", "Plano de corte", "Sugestões", "E-mail"]
+PAGINAS = {0: 0, 1: 1}  # posição da seção na barra -> página do QStackedWidget
 
 
 class FiltroRodaDoMouse(QObject):
@@ -62,11 +66,12 @@ class Kpi(QFrame):
 
 
 class JanelaPrincipal(QMainWindow):
-    def __init__(self, caminho_estoque: Path | None = None):
+    def __init__(self, caminho_estoque: Path | None = None, pasta_catalogo: Path | None = None):
         super().__init__()
         self.setWindowTitle(f"Planos de Corte Automático {__version__}")
         self._caminho = caminho_estoque
         self._estoque = None
+        self._pasta_catalogo = pasta_catalogo
         self._filtro_roda = FiltroRodaDoMouse(self)
 
         central = QWidget()
@@ -75,8 +80,10 @@ class JanelaPrincipal(QMainWindow):
         raiz = QHBoxLayout(central)
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.setSpacing(0)
+        self.paginas = None
+        conteudo = self._criar_conteudo()
         raiz.addWidget(self._criar_barra())
-        raiz.addWidget(self._criar_conteudo(), 1)
+        raiz.addWidget(conteudo, 1)
 
         self.modelo = ModeloEstoque()
         self.tabela.setModel(self.modelo)
@@ -93,6 +100,8 @@ class JanelaPrincipal(QMainWindow):
         self._mtime = None
         if self._caminho:
             self.carregar(self._caminho)
+        if self._pasta_catalogo:
+            self.carregar_catalogo(self._pasta_catalogo)
 
     # ---- construção da tela
     def _criar_barra(self) -> QWidget:
@@ -107,8 +116,10 @@ class JanelaPrincipal(QMainWindow):
             b.setObjectName("navegacao")
             b.setCheckable(True)
             b.setChecked(i == 0)
-            b.setEnabled(i == 0)  # as outras telas chegam nas próximas etapas
-            b.setToolTip("" if i == 0 else "Em breve")
+            b.setEnabled(i in PAGINAS)  # as outras telas chegam nas próximas etapas
+            b.setToolTip("" if i in PAGINAS else "Em breve")
+            if i in PAGINAS:
+                b.clicked.connect(lambda _=False, n=PAGINAS[i]: self.paginas.setCurrentIndex(n))
             grupo.addButton(b)
             caixa.addWidget(b)
         caixa.addStretch()
@@ -132,13 +143,18 @@ class JanelaPrincipal(QMainWindow):
         topo.addWidget(espaco, 1)
         caixa.addLayout(topo)
 
+        self.paginas = QStackedWidget()
+        pagina_estoque = QWidget()
+        pe = QVBoxLayout(pagina_estoque)
+        pe.setContentsMargins(0, 0, 0, 0)
+        pe.setSpacing(12)
         kpis = QHBoxLayout()
         self.kpi_lotes = Kpi("Lotes em estoque")
         self.kpi_saldo = Kpi("Saldo total")
         self.kpi_parados = Kpi(f"Parados há mais de {LIMITE_AVISO_DIAS} dias")
         for k in (self.kpi_lotes, self.kpi_saldo, self.kpi_parados):
             kpis.addWidget(k, 1)
-        caixa.addLayout(kpis)
+        pe.addLayout(kpis)
 
         filtros = QHBoxLayout()
         self.busca = QLineEdit()
@@ -153,12 +169,12 @@ class JanelaPrincipal(QMainWindow):
         filtros.addWidget(self.busca, 1)
         filtros.addWidget(self.tipo)
         filtros.addWidget(self.botao_abrir)
-        caixa.addLayout(filtros)
+        pe.addLayout(filtros)
 
         self.aviso = QLabel("")
         self.aviso.setObjectName("erro")
         self.aviso.setVisible(False)
-        caixa.addWidget(self.aviso)
+        pe.addWidget(self.aviso)
 
         self.tabela = QTableView()
         self.tabela.setAlternatingRowColors(True)
@@ -166,7 +182,11 @@ class JanelaPrincipal(QMainWindow):
         self.tabela.setEditTriggers(QTableView.NoEditTriggers)
         self.tabela.verticalHeader().setVisible(False)
         self.tabela.setSortingEnabled(False)
-        caixa.addWidget(self.tabela, 1)
+        pe.addWidget(self.tabela, 1)
+        self.paginas.addWidget(pagina_estoque)
+        self.pagina_maes = PaginaMaes()
+        self.paginas.addWidget(self.pagina_maes)
+        caixa.addWidget(self.paginas, 1)
         return area
 
     # ---- dados
@@ -190,6 +210,17 @@ class JanelaPrincipal(QMainWindow):
         self.tipo.setCurrentIndex(max(i, 0))
         self.tipo.blockSignals(False)
         self._aplicar_filtros()
+        self.pagina_maes.definir(None, None, self._estoque)
+
+    def carregar_catalogo(self, pasta: Path) -> None:
+        try:
+            maes = carregar_maes(pasta / "maes.csv")
+            filhas = carregar_filhas(pasta / "filhas.csv")
+        except (CatalogoInvalido, OSError, ValueError) as erro:
+            self.aviso.setText(str(erro))
+            self.aviso.setVisible(True)
+            return
+        self.pagina_maes.definir(maes, filhas, self._estoque)
 
     def _aplicar_filtros(self) -> None:
         if self._estoque is None:
