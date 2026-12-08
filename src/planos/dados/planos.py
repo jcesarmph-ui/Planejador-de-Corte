@@ -1,4 +1,4 @@
-"""Planos salvos (um JSON por plano) com versão, quem salvou e quando.
+"""Registros salvos (um JSON por registro) com versão, quem salvou e quando.
 
 Sem trava do programa inteiro: se alguém salvou o mesmo plano depois de você abri-lo,
 `salvar` levanta ConflitoDeEdicao e a tela pergunta o que fazer.
@@ -22,15 +22,17 @@ class ConflitoDeEdicao(Exception):
         self.atual = atual
 
 
-class RepositorioPlanos:
+class RepositorioJson:
+    """Base: um arquivo JSON por registro; serve para planos e para itens cadastrados."""
+
     def __init__(self, pasta: Path):
         self.pasta = pasta
 
     def _arquivo(self, id_plano: str) -> Path:
         return self.pasta / f"{id_plano}.json"
 
-    def novo_id(self, plano: dict) -> str:
-        return f"{datetime.now():%Y%m%d-%H%M%S}-{plano['lote']}".replace("/", "-")
+    def novo_id(self, registro: dict) -> str:
+        raise NotImplementedError
 
     def carregar(self, id_plano: str) -> dict:
         return json.loads(self._arquivo(id_plano).read_text(encoding="utf-8"))
@@ -66,3 +68,20 @@ class RepositorioPlanos:
         atual = self.carregar(id_plano)
         return self.salvar({k: v for k, v in atual.items() if k not in ("id", "versao", "status", "salvo_por", "salvo_em")},
                            id_plano, atual["versao"], status="Enviado")
+
+
+def _seguro(texto: str) -> str:
+    """Texto que serve de nome de arquivo."""
+    return "".join(c if c.isalnum() or c in "-_." else "-" for c in texto)
+
+
+class RepositorioPlanos(RepositorioJson):
+    def novo_id(self, plano: dict) -> str:
+        return _seguro(f"{datetime.now():%Y%m%d-%H%M%S}-{plano['lote']}")
+
+
+class RepositorioItens(RepositorioJson):
+    """Itens novos cadastrados no programa, com a receita de corte. O id é o N.Nº."""
+
+    def novo_id(self, item: dict) -> str:
+        return _seguro(item["nno"])

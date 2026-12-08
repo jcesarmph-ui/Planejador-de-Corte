@@ -93,7 +93,7 @@ def test_sugestao_usa_lote_no_plano(tmp_path):
     assert pagina.lote.text() == "Lote L1"
     assert "mais antigo" in pagina.porque.text()
     pagina.usar.click()
-    assert janela.paginas.currentIndex() == 2
+    assert janela.paginas.currentIndex() == 3
     assert janela.pagina_plano.lote_atual()["lote"] == "L1"
 
 
@@ -127,3 +127,42 @@ def test_email_cria_rascunho_e_marca_enviado(tmp_path):
     email.marcar_enviado()
     assert email.status.text() == "Enviado"
     assert (tmp_path / "config.json").exists()
+
+
+def test_item_novo_salva_e_receita_vai_para_o_plano(tmp_path):
+    QApplication.instance() or QApplication([])
+    (tmp_path / "e.csv").write_text(CSV.replace("20-01-001", "20-01-007"), encoding="utf-8")
+    (tmp_path / "maes.csv").write_text(
+        '"mae","descricao","classificacao","espessura_mm","largura_mm","especificacao"\n'
+        '"20-01-007","1,2 X 1200","SAE","1.2","1200","SAE"\n', encoding="utf-8")
+    (tmp_path / "filhas.csv").write_text(
+        '"cod_cliente","nno","espessura_mm","esp_min","esp_max","largura_mm","larg_min","larg_max",'
+        '"tipo","mae","material","cliente","peso_max_rolo_kg"\n'
+        '"X","99-1","1.2","","","600","","","ROLO","20-01-007","SAE","Cliente Alfa",\n', encoding="utf-8")
+    janela = JanelaPrincipal(tmp_path / "e.csv", tmp_path)
+    item = janela.pagina_item
+    item.nno.setText("99-1500")
+    item.cliente.setText("cliente alfa")  # grafia existente: deve virar "Cliente Alfa"
+    item.material.setText("SAE")
+    item.mae.setCurrentText("20-01-007")
+    item.espessura.setValue(1.2)
+    cartao = item.cartoes[0]
+    cartao.peso.setValue(0)  # = saldo do lote
+    linha = cartao.adicionar_faixa()
+    linha.largura.setValue(600)
+    linha.kg_max.setValue(400)
+    item.salvar()
+    assert "✔" in item.retorno.text(), item.retorno.text()
+    assert item.cliente.text() == "Cliente Alfa"
+    assert (tmp_path / "itens" / "99-1500.json").exists()
+    item.salvar()  # mesmo item, versão 2
+    assert "versão 2" in item.retorno.text()
+    plano = janela.pagina_plano
+    assert plano.receitas.count() == 1
+    plano.aplicar_receita_escolhida()
+    assert len(plano.cartoes) == 1 and plano.cartoes[0].peso.value() == 4000  # saldo do lote L1
+    assert plano.resultado.erros == []
+    item.limpar()
+    item.nno.setText("99-1")  # já existe no catálogo
+    item.salvar()
+    assert "já existe" in item.retorno.text()

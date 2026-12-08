@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 from planos.interface.componentes import FiltroRodaDoMouse
 from planos.interface.desenho import DesenhoFaixas
 from planos.regras.estoque import _simples, esta_parado
+from planos.regras.item import aplicar_receita
 from planos.regras.plano import Faixa, Preparacao, calcular_plano, plano_para_dict
 
 
@@ -50,6 +51,7 @@ class LinhaFaixa(QWidget):
         self.kg_max.setSpecialValueText("sem limite")
         self.item = QLineEdit()
         self.item.setPlaceholderText("Item (ex.: 62-025)")
+        self.item.setMinimumWidth(170)
         self.sobra = QCheckBox("Sobra")
         self.sobra.setToolTip("Marque se esta faixa não é item de venda: vira rolo de sobra (SB) em estoque.")
         self.resultado = QLabel("")
@@ -156,6 +158,18 @@ class PaginaPlano(QWidget):
         escolha.addWidget(self.combo, 2)
         raiz.addLayout(escolha)
 
+        receita = QHBoxLayout()
+        self.receitas = QComboBox()
+        self.receitas.installEventFilter(self._filtro)
+        self.aplicar = QPushButton("Aplicar receita do item")
+        self.aplicar.setObjectName("secundario")
+        self.aplicar.setCursor(Qt.PointingHandCursor)
+        self.aplicar.setToolTip("Preenche as preparações com a receita cadastrada na tela Item novo.")
+        receita.addWidget(QLabel("Item novo"))
+        receita.addWidget(self.receitas, 1)
+        receita.addWidget(self.aplicar)
+        raiz.addLayout(receita)
+
         self.info = QLabel("Escolha o lote que será cortado")
         self.info.setObjectName("kpi_valor")
         self.detalhe = QLabel("")
@@ -189,6 +203,7 @@ class PaginaPlano(QWidget):
         self.busca.textChanged.connect(self._preencher_combo)
         self.combo.currentIndexChanged.connect(self._lote_escolhido)
         self.nova.clicked.connect(lambda: self.adicionar_preparacao())
+        self.aplicar.clicked.connect(self.aplicar_receita_escolhida)
 
     # ---- lote
     def definir_estoque(self, estoque: pd.DataFrame | None) -> None:
@@ -295,3 +310,31 @@ class PaginaPlano(QWidget):
                 "espessura_mm": float(lote["espessura_mm"]), "largura_mm": float(lote["largura_mm"]),
                 "saldo_kg": float(lote["saldo_kg"]), "local": lote["local"]}
         return plano_para_dict(info, [c.preparacao() for c in self.cartoes], r)
+
+    def definir_itens(self, itens: list[dict]) -> None:
+        self._itens = {i["id"]: i for i in itens}
+        self.receitas.clear()
+        for i in itens:
+            self.receitas.addItem(f"{i['nno']} · {i['cliente']}", i["id"])
+        self.aplicar.setEnabled(bool(itens))
+
+    def aplicar_receita_escolhida(self) -> None:
+        """Troca as preparações pelas da receita do item; o último peso vira o saldo que sobrar."""
+        lote = self.lote_atual()
+        item = getattr(self, "_itens", {}).get(self.receitas.currentData())
+        if lote is None or item is None:
+            return
+        for c in list(self.cartoes):
+            self.cartoes.remove(c)
+            c.setParent(None)
+            c.deleteLater()
+        for prep in aplicar_receita(item, float(lote["saldo_kg"])):
+            cartao = self.adicionar_preparacao()
+            cartao.peso.setValue(prep.peso_kg)
+            for f in prep.faixas:
+                linha = cartao.adicionar_faixa()
+                linha.largura.setValue(f.largura_mm)
+                linha.kg_max.setValue(f.kg_max_rolo or 0)
+                linha.item.setText(f.item)
+                linha.sobra.setChecked(f.sobra)
+        self.recalcular()

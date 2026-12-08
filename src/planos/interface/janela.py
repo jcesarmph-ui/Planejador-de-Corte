@@ -26,13 +26,15 @@ from planos.dados.estoque import EstoqueInvalido, carregar_estoque
 from planos.interface.componentes import FiltroRodaDoMouse
 from planos.interface.modelo import ModeloEstoque
 from planos.interface.pagina_email import PaginaEmail
+from planos.interface.pagina_item import PaginaItem
 from planos.interface.pagina_maes import PaginaMaes
 from planos.interface.pagina_plano import PaginaPlano
 from planos.interface.pagina_sugestoes import PaginaSugestoes
 from planos.regras.estoque import LIMITE_AVISO_DIAS, filtrar, resumo
 
-SECOES = ["Estoque", "Itens e mães", "Plano de corte", "Sugestões", "E-mail"]
-PAGINAS = {0: 0, 1: 1, 2: 2, 3: 3, 4: 4}  # posição da seção na barra -> página do QStackedWidget
+SECOES = ["Estoque", "Itens e mães", "Item novo", "Plano de corte", "Sugestões", "E-mail"]
+PAGINAS = {i: i for i in range(len(SECOES))}  # posição na barra -> página do QStackedWidget
+P_PLANO, P_EMAIL = 3, 5
 
 
 class Kpi(QFrame):
@@ -132,10 +134,13 @@ class JanelaPrincipal(QMainWindow):
 
     def _usar_no_plano(self, lote: str) -> None:
         self.pagina_plano.busca.setText(lote)
-        self.paginas.setCurrentIndex(PAGINAS[2])
+        self.paginas.setCurrentIndex(P_PLANO)
+
+    def _itens_mudaram(self) -> None:
+        self.pagina_plano.definir_itens(self.pagina_item._repo.listar() if self.pagina_item._repo else [])
 
     def _ir_para(self, pagina: int) -> None:
-        if pagina == PAGINAS[4]:
+        if pagina == P_EMAIL:
             self.pagina_email.atualizar()
         self.paginas.setCurrentIndex(pagina)
 
@@ -204,6 +209,9 @@ class JanelaPrincipal(QMainWindow):
         self.paginas.addWidget(pagina_estoque)
         self.pagina_maes = PaginaMaes()
         self.paginas.addWidget(self.pagina_maes)
+        self.pagina_item = PaginaItem(self._pasta_catalogo)
+        self.pagina_item.salvo.connect(self._itens_mudaram)
+        self.paginas.addWidget(self.pagina_item)
         self.pagina_plano = PaginaPlano()
         self.paginas.addWidget(self.pagina_plano)
         self.pagina_sugestoes = PaginaSugestoes()
@@ -249,6 +257,8 @@ class JanelaPrincipal(QMainWindow):
             self.aviso.setVisible(True)
             return
         self._maes = maes
+        self.pagina_item.definir_catalogo(maes, filhas)
+        self._itens_mudaram()
         self.pagina_maes.definir(maes, filhas, self._estoque)
         self.pagina_sugestoes.definir(maes, None)
 
