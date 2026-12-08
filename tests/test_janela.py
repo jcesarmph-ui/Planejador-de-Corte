@@ -95,3 +95,35 @@ def test_sugestao_usa_lote_no_plano(tmp_path):
     pagina.usar.click()
     assert janela.paginas.currentIndex() == 2
     assert janela.pagina_plano.lote_atual()["lote"] == "L1"
+
+
+def test_email_cria_rascunho_e_marca_enviado(tmp_path):
+    QApplication.instance() or QApplication([])
+    (tmp_path / "e.csv").write_text(CSV.replace("20-01-001", "20-01-007"), encoding="utf-8")
+    (tmp_path / "maes.csv").write_text(
+        '"mae","descricao","classificacao","espessura_mm","largura_mm","especificacao"\n'
+        '"20-01-007","1,2 X 1200","SAE",1.2,1200,"SAE"\n', encoding="utf-8")
+    (tmp_path / "filhas.csv").write_text(
+        '"cod_cliente","nno","espessura_mm","esp_min","esp_max","largura_mm","larg_min","larg_max",'
+        '"tipo","mae","material","cliente","peso_max_rolo_kg"\n', encoding="utf-8")
+    janela = JanelaPrincipal(tmp_path / "e.csv", tmp_path)
+    email = janela.pagina_email
+    abertos = []
+    email.abrir_arquivo = abertos.append
+    email.atualizar()
+    assert not email.botao.isEnabled()  # ainda sem plano
+    cartao = janela.pagina_plano.adicionar_preparacao()
+    cartao.peso.setValue(1000)
+    cartao.adicionar_faixa().largura.setValue(1200)
+    email.para.setText("pcp@x.com")
+    email.atualizar()
+    assert email.botao.isEnabled()
+    email.criar_rascunho()
+    assert email.status.text() == "Rascunho" and len(abertos) == 1
+    assert abertos[0].suffix == ".eml" and abertos[0].exists()
+    assert "✔" in email.retorno.text()
+    email.criar_rascunho()  # salvar de novo: versão 2
+    assert "Versão 2" in email.detalhe.text()
+    email.marcar_enviado()
+    assert email.status.text() == "Enviado"
+    assert (tmp_path / "config.json").exists()

@@ -25,13 +25,14 @@ from planos.dados.catalogo import CatalogoInvalido, carregar_filhas, carregar_ma
 from planos.dados.estoque import EstoqueInvalido, carregar_estoque
 from planos.interface.componentes import FiltroRodaDoMouse
 from planos.interface.modelo import ModeloEstoque
+from planos.interface.pagina_email import PaginaEmail
 from planos.interface.pagina_maes import PaginaMaes
 from planos.interface.pagina_plano import PaginaPlano
 from planos.interface.pagina_sugestoes import PaginaSugestoes
 from planos.regras.estoque import LIMITE_AVISO_DIAS, filtrar, resumo
 
 SECOES = ["Estoque", "Itens e mães", "Plano de corte", "Sugestões", "E-mail"]
-PAGINAS = {0: 0, 1: 1, 2: 2, 3: 3}  # posição da seção na barra -> página do QStackedWidget
+PAGINAS = {0: 0, 1: 1, 2: 2, 3: 3, 4: 4}  # posição da seção na barra -> página do QStackedWidget
 
 
 class Kpi(QFrame):
@@ -65,6 +66,7 @@ class JanelaPrincipal(QMainWindow):
         self._caminho = caminho_estoque
         self._estoque = None
         self._pasta_catalogo = pasta_catalogo
+        self._maes = None
         self._filtro_roda = FiltroRodaDoMouse(self)
 
         central = QWidget()
@@ -113,16 +115,29 @@ class JanelaPrincipal(QMainWindow):
             b.setEnabled(i in PAGINAS)  # as outras telas chegam nas próximas etapas
             b.setToolTip("" if i in PAGINAS else "Em breve")
             if i in PAGINAS:
-                b.clicked.connect(lambda _=False, n=PAGINAS[i]: self.paginas.setCurrentIndex(n))
+                b.clicked.connect(lambda _=False, n=PAGINAS[i]: self._ir_para(n))
             grupo.addButton(b)
             self._botoes.append(b)
             caixa.addWidget(b)
         caixa.addStretch()
         return barra
 
+    def _plano_para_email(self) -> dict | None:
+        lote = self.pagina_plano.lote_atual()
+        descricao = ""
+        if lote is not None and self._maes is not None:
+            achada = self._maes[self._maes["mae"] == lote["codigo"]]
+            descricao = achada.iloc[0]["descricao"] if not achada.empty else ""
+        return self.pagina_plano.plano_atual(descricao)
+
     def _usar_no_plano(self, lote: str) -> None:
         self.pagina_plano.busca.setText(lote)
         self.paginas.setCurrentIndex(PAGINAS[2])
+
+    def _ir_para(self, pagina: int) -> None:
+        if pagina == PAGINAS[4]:
+            self.pagina_email.atualizar()
+        self.paginas.setCurrentIndex(pagina)
 
     def _marcar_botao(self, pagina: int) -> None:
         for posicao, destino in PAGINAS.items():
@@ -194,6 +209,8 @@ class JanelaPrincipal(QMainWindow):
         self.pagina_sugestoes = PaginaSugestoes()
         self.pagina_sugestoes.usar_lote.connect(self._usar_no_plano)
         self.paginas.addWidget(self.pagina_sugestoes)
+        self.pagina_email = PaginaEmail(self._pasta_catalogo, self._plano_para_email)
+        self.paginas.addWidget(self.pagina_email)
         self.paginas.currentChanged.connect(self._marcar_botao)
         caixa.addWidget(self.paginas, 1)
         return area
@@ -231,6 +248,7 @@ class JanelaPrincipal(QMainWindow):
             self.aviso.setText(str(erro))
             self.aviso.setVisible(True)
             return
+        self._maes = maes
         self.pagina_maes.definir(maes, filhas, self._estoque)
         self.pagina_sugestoes.definir(maes, None)
 

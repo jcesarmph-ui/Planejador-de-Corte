@@ -1,0 +1,68 @@
+"""Planos salvos (um JSON por plano) com versão, quem salvou e quando.
+
+Sem trava do programa inteiro: se alguém salvou o mesmo plano depois de você abri-lo,
+`salvar` levanta ConflitoDeEdicao e a tela pergunta o que fazer.
+"""
+
+import getpass
+import json
+import os
+import tempfile
+from datetime import datetime
+from pathlib import Path
+
+STATUS = ("Rascunho", "Enviado")
+
+
+class ConflitoDeEdicao(Exception):
+    """O plano no disco tem versão diferente da que foi aberta."""
+
+    def __init__(self, atual: dict):
+        super().__init__("O plano foi salvo por outra pessoa.")
+        self.atual = atual
+
+
+class RepositorioPlanos:
+    def __init__(self, pasta: Path):
+        self.pasta = pasta
+
+    def _arquivo(self, id_plano: str) -> Path:
+        return self.pasta / f"{id_plano}.json"
+
+    def novo_id(self, plano: dict) -> str:
+        return f"{datetime.now():%Y%m%d-%H%M%S}-{plano['lote']}".replace("/", "-")
+
+    def carregar(self, id_plano: str) -> dict:
+        return json.loads(self._arquivo(id_plano).read_text(encoding="utf-8"))
+
+    def listar(self) -> list[dict]:
+        if not self.pasta.exists():
+            return []
+        planos = [json.loads(a.read_text(encoding="utf-8")) for a in self.pasta.glob("*.json")]
+        return sorted(planos, key=lambda p: p["salvo_em"], reverse=True)
+
+    def salvar(self, plano: dict, id_plano: str | None = None, versao_aberta: int = 0,
+               forcar: bool = False, status: str = "Rascunho") -> dict:
+        """Grava o plano e devolve-o com id, versão, salvo_por, salvo_em e status."""
+        self.pasta.mkdir(parents=True, exist_ok=True)
+        id_plano = id_plano or self.novo_id(plano)
+        arquivo = self._arquivo(id_plano)
+        versao = 1
+        if arquivo.exists():
+            atual = self.carregar(id_plano)
+            if atual["versao"] != versao_aberta and not forcar:
+                raise ConflitoDeEdicao(atual)
+            versao = atual["versao"] + 1
+        registro = {**plano, "id": id_plano, "versao": versao, "status": status,
+                    "salvo_por": getpass.getuser(), "salvo_em": datetime.now().isoformat(timespec="seconds")}
+        # grava num temporário e troca: nunca deixa o arquivo pela metade (pasta de rede)
+        fd, tmp = tempfile.mkstemp(dir=self.pasta, suffix=".tmp")
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(registro, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, arquivo)
+        return registro
+
+    def marcar_enviado(self, id_plano: str) -> dict:
+        atual = self.carregar(id_plano)
+        return self.salvar({k: v for k, v in atual.items() if k not in ("id", "versao", "status", "salvo_por", "salvo_em")},
+                           id_plano, atual["versao"], status="Enviado")

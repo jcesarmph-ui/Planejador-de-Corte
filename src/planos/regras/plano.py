@@ -84,3 +84,25 @@ def calcular_plano(largura_mae_mm: float, saldo_kg: float, preps: list[Preparaca
     if total > saldo_kg + 1e-9:
         erros.append(f"O plano usa {total:,.0f} kg, mais que o saldo do lote ({saldo_kg:,.0f} kg).")
     return ResultadoPlano(resultados, total, saldo_kg - total, erros)
+
+
+def plano_para_dict(lote: dict, preps: list[Preparacao], resultado: ResultadoPlano) -> dict:
+    """Plano estruturado (sem objetos), pronto para salvar em JSON e para a automação futura ler."""
+    return {
+        "lote": lote["lote"], "codigo": lote["codigo"], "descricao": lote.get("descricao", ""),
+        "espessura_mm": lote["espessura_mm"], "largura_mm": lote["largura_mm"],
+        "saldo_kg": lote["saldo_kg"], "local": lote.get("local", ""),
+        "peso_total_kg": resultado.total_kg,
+        "preparacoes": [
+            {
+                "peso_kg": prep.peso_kg, "refilo_mm": res.refilo_mm, "refilo_kg": res.refilo_kg,
+                "faixas": [
+                    {"largura_mm": fc.faixa.largura_mm, "kg_max_rolo": fc.faixa.kg_max_rolo,
+                     "item": fc.faixa.item, "sobra": fc.faixa.sobra, "peso_kg": fc.peso_kg,
+                     "passadas": fc.passadas, "kg_por_rolo": fc.kg_por_rolo}
+                    for fc in res.faixas
+                ],
+            }
+            for prep, res in zip(preps, resultado.preparacoes, strict=True)
+        ],
+    }

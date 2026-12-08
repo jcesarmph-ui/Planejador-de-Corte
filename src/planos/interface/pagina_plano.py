@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (
 from planos.interface.componentes import FiltroRodaDoMouse
 from planos.interface.desenho import DesenhoFaixas
 from planos.regras.estoque import _simples, esta_parado
-from planos.regras.plano import Faixa, Preparacao, calcular_plano
+from planos.regras.plano import Faixa, Preparacao, calcular_plano, plano_para_dict
 
 
 def _br(valor: float, casas: int = 1) -> str:
@@ -284,3 +284,14 @@ class PaginaPlano(QWidget):
                 f"Plano: {_br(r.total_kg)} kg · saldo restante do lote {_br(r.saldo_restante_kg)} kg")
         self.resumo.style().unpolish(self.resumo)
         self.resumo.style().polish(self.resumo)
+
+    def plano_atual(self, descricao: str = "") -> dict | None:
+        """Plano estruturado se estiver completo e sem erros; senão None."""
+        lote = self.lote_atual()
+        r = self.resultado
+        if lote is None or r is None or r.erros or any(x.erros for x in r.preparacoes):
+            return None
+        info = {"lote": lote["lote"], "codigo": lote["codigo"], "descricao": descricao,
+                "espessura_mm": float(lote["espessura_mm"]), "largura_mm": float(lote["largura_mm"]),
+                "saldo_kg": float(lote["saldo_kg"]), "local": lote["local"]}
+        return plano_para_dict(info, [c.preparacao() for c in self.cartoes], r)
