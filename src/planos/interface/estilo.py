@@ -81,5 +81,6 @@ QHeaderView::section {{
     background: {c['cab_tabela']}; border: none; border-bottom: 1px solid {c['borda']};
     padding: 8px; font-weight: bold;
 }}
+QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; }}
 QToolTip {{ background: {c['cartao']}; color: {c['texto']}; border: 1px solid {c['floresta']}; }}
 """

@@ -53,3 +53,26 @@ def test_pagina_maes_mostra_lotes_e_itens(tmp_path):
     assert pagina.modelo_lotes.rowCount() == 1
     assert pagina.modelo_itens.rowCount() == 1
     assert "1 de 1 itens cabem" in pagina.resumo.text()
+
+
+def test_pagina_plano_calcula(tmp_path):
+    QApplication.instance() or QApplication([])
+    arquivo = tmp_path / "e.csv"
+    arquivo.write_text(CSV, encoding="utf-8")
+    janela = JanelaPrincipal(arquivo)
+    pagina = janela.pagina_plano
+    assert pagina.combo.count() == 2  # bobina mãe + sobra, FIFO
+    pagina.combo.setCurrentIndex(0)  # L1: 1200 mm, 4000 kg (o mais antigo)
+    cartao = pagina.adicionar_preparacao()
+    cartao.peso.setValue(1000)
+    a = cartao.adicionar_faixa()
+    a.largura.setValue(600)
+    a.kg_max.setValue(400)
+    b = cartao.adicionar_faixa()
+    b.largura.setValue(500)
+    assert pagina.resultado.erros == []
+    assert "2 passada(s)" in a.resultado.text()
+    assert "Refilo: 100,0 mm" in cartao.rodape.text()
+    cartao.peso.setValue(9000)  # mais que o saldo do lote
+    assert pagina.resultado.erros
+    assert pagina.resumo.objectName() == "erro"

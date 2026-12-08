@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
@@ -23,22 +23,14 @@ from PySide6.QtWidgets import (
 from planos import __version__
 from planos.dados.catalogo import CatalogoInvalido, carregar_filhas, carregar_maes
 from planos.dados.estoque import EstoqueInvalido, carregar_estoque
+from planos.interface.componentes import FiltroRodaDoMouse
 from planos.interface.modelo import ModeloEstoque
 from planos.interface.pagina_maes import PaginaMaes
+from planos.interface.pagina_plano import PaginaPlano
 from planos.regras.estoque import LIMITE_AVISO_DIAS, filtrar, resumo
 
 SECOES = ["Estoque", "Itens e mães", "Plano de corte", "Sugestões", "E-mail"]
-PAGINAS = {0: 0, 1: 1}  # posição da seção na barra -> página do QStackedWidget
-
-
-class FiltroRodaDoMouse(QObject):
-    """A roda do mouse só rola a tela: nunca muda uma lista de opções."""
-
-    def eventFilter(self, objeto, evento):
-        if evento.type() == QEvent.Wheel and isinstance(objeto, QComboBox):
-            evento.ignore()
-            return True
-        return False
+PAGINAS = {0: 0, 1: 1, 2: 2}  # posição da seção na barra -> página do QStackedWidget
 
 
 class Kpi(QFrame):
@@ -111,6 +103,7 @@ class JanelaPrincipal(QMainWindow):
         caixa = QVBoxLayout(barra)
         caixa.setContentsMargins(8, 16, 8, 16)
         grupo = QButtonGroup(self)
+        self._botoes = []
         for i, nome in enumerate(SECOES):
             b = QPushButton(nome)
             b.setObjectName("navegacao")
@@ -121,9 +114,14 @@ class JanelaPrincipal(QMainWindow):
             if i in PAGINAS:
                 b.clicked.connect(lambda _=False, n=PAGINAS[i]: self.paginas.setCurrentIndex(n))
             grupo.addButton(b)
+            self._botoes.append(b)
             caixa.addWidget(b)
         caixa.addStretch()
         return barra
+
+    def _marcar_botao(self, pagina: int) -> None:
+        for posicao, destino in PAGINAS.items():
+            self._botoes[posicao].setChecked(destino == pagina)
 
     def _criar_conteudo(self) -> QWidget:
         area = QWidget()
@@ -186,6 +184,9 @@ class JanelaPrincipal(QMainWindow):
         self.paginas.addWidget(pagina_estoque)
         self.pagina_maes = PaginaMaes()
         self.paginas.addWidget(self.pagina_maes)
+        self.pagina_plano = PaginaPlano()
+        self.paginas.addWidget(self.pagina_plano)
+        self.paginas.currentChanged.connect(self._marcar_botao)
         caixa.addWidget(self.paginas, 1)
         return area
 
@@ -211,6 +212,7 @@ class JanelaPrincipal(QMainWindow):
         self.tipo.blockSignals(False)
         self._aplicar_filtros()
         self.pagina_maes.definir(None, None, self._estoque)
+        self.pagina_plano.definir_estoque(self._estoque)
 
     def carregar_catalogo(self, pasta: Path) -> None:
         try:
