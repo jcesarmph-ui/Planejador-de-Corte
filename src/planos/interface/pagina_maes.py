@@ -14,9 +14,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from planos.interface.componentes import AvisoPremissas
 from planos.interface.modelo import ModeloEstoque, ModeloItens, ModeloMaes
 from planos.regras.catalogo import itens_da_mae, lotes_da_mae, resumo_da_mae
 from planos.regras.estoque import _simples
+from planos.regras.premissas import limite_aviso_dias
 
 COLUNAS_LOTES = [
     ("lote", "Lote"), ("largura_mm", "Largura (mm)"), ("saldo_kg", "Saldo (kg)"), ("data", "Data"),
@@ -65,6 +67,8 @@ class PaginaMaes(QWidget):
 
         # direita: resumo + lotes + itens
         direita = QVBoxLayout()
+        self.aviso_premissas = AvisoPremissas(["cabe", "limite_aviso_dias"])
+        direita.addWidget(self.aviso_premissas)
         self.cartao = QFrame()
         self.cartao.setObjectName("cartao")
         cx = QVBoxLayout(self.cartao)
@@ -139,7 +143,7 @@ class PaginaMaes(QWidget):
             r = resumo_da_mae(lotes)
             self.modelo_lotes.definir(lotes)
             texto = (f"{r['lotes']} lotes · {r['saldo_t']:.1f} t".replace(".", ",")
-                     + (f" · {r['parados_lotes']} parados há mais de 180 dias "
+                     + (f" · {r['parados_lotes']} parados há mais de {limite_aviso_dias()} dias "
                         f"({r['parados_t']:.1f} t)".replace(".", ",") if r["parados_lotes"] else ""))
         else:
             texto = "Estoque não carregado"

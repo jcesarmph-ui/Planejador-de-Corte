@@ -15,10 +15,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from planos.interface.componentes import FiltroRodaDoMouse
+from planos.interface.componentes import AvisoPremissas, FiltroRodaDoMouse
 from planos.interface.modelo import ModeloEstoque
 from planos.regras.catalogo import lotes_da_mae, resumo_da_mae
-from planos.regras.estoque import LIMITE_AVISO_DIAS, _simples
+from planos.regras.estoque import _simples
+from planos.regras.premissas import limite_aviso_dias
 from planos.regras.sugestao import CUIDADO, FONTE_ANALISE, sugerir_lote, tabela_de_lotes
 
 COLUNAS = [
@@ -46,6 +47,9 @@ class PaginaSugestoes(QWidget):
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.setSpacing(10)
 
+        self.aviso_premissas = AvisoPremissas(
+            ["limite_aviso_dias", "saldo_util_min_kg", "faixas_risco", "sugestao_lote"])
+        raiz.addWidget(self.aviso_premissas)
         escolha = QHBoxLayout()
         self.busca = QLineEdit()
         self.busca.setPlaceholderText("Buscar bobina mãe por código ou descrição")
@@ -85,7 +89,7 @@ class PaginaSugestoes(QWidget):
 
         grade = QVBoxLayout()
         self.k_lotes = self._kpi("Lotes com saldo")
-        self.k_parados = self._kpi(f"Parados há mais de {LIMITE_AVISO_DIAS} dias")
+        self.k_parados = self._kpi("Parados há mais de 180 dias")
         self.k_recentes = self._kpi("Lotes recentes")
         self.k_saldo = self._kpi("Saldo total")
         linha1, linha2 = QHBoxLayout(), QHBoxLayout()
@@ -125,6 +129,7 @@ class PaginaSugestoes(QWidget):
         d.setObjectName("kpi_rotulo")
         r = QLabel(rotulo)
         r.setObjectName("kpi_rotulo")
+        cartao.rotulo = r
         cx = QVBoxLayout(cartao)
         for w in (r, v, d):
             cx.addWidget(w)
@@ -162,6 +167,7 @@ class PaginaSugestoes(QWidget):
         self._mostrar()
 
     def _mostrar(self) -> None:
+        self.k_parados[0].rotulo.setText(f"Parados há mais de {limite_aviso_dias()} dias")
         codigo = self.combo.currentData()
         if codigo is None or self._estoque is None:
             self._sugestao = None

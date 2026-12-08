@@ -8,9 +8,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from planos.regras.estoque import LIMITE_AVISO_DIAS
+from planos.regras.premissas import limite_aviso_dias, saldo_minimo_kg
 
-SALDO_MINIMO_KG = 20  # abaixo disso o lote é resíduo, não vale uma preparação
 FONTE_ANALISE = "Fonte: análise de 970 vendas, mai-out/2026."
 CUIDADO = (
     "O FIFO não explica tudo: preço de entrada alto e cliente de preço fixo também geram margem negativa."
@@ -55,21 +54,21 @@ def _br(valor: float, casas: int = 1) -> str:
 
 
 def _util(lotes: pd.DataFrame, largura_mae: float | None) -> pd.Series:
-    util = lotes["saldo_kg"] >= SALDO_MINIMO_KG
+    util = lotes["saldo_kg"] >= saldo_minimo_kg()
     if largura_mae:
         util &= lotes["largura_mm"] >= largura_mae - 0.5  # lote mais estreito não rende o plano da mãe
     return util
 
 
 def leitura(lote: pd.Series, sugerido: bool, largura_mae: float | None) -> str:
-    if lote["saldo_kg"] < SALDO_MINIMO_KG:
+    if lote["saldo_kg"] < saldo_minimo_kg():
         return "Saldo residual"
     if largura_mae and lote["largura_mm"] < largura_mae - 0.5:
         return f"Largura {_br(lote['largura_mm'], 0)} mm"
     if sugerido:
         return "Sugerido: mais antigo com saldo útil"
-    if lote["dias_estoque"] > LIMITE_AVISO_DIAS:
-        return "Parado há mais de 180 dias"
+    if lote["dias_estoque"] > limite_aviso_dias():
+        return f"Parado há mais de {limite_aviso_dias()} dias"
     return "Mais novo"
 
 
@@ -93,17 +92,17 @@ def sugerir_lote(lotes: pd.DataFrame, largura_mae: float | None = None) -> Suges
     lote = uteis.iloc[0]
     dias = int(lote["dias_estoque"])
     faixa = faixa_de_risco(dias)
-    parados = ordenados[ordenados["dias_estoque"] > LIMITE_AVISO_DIAS]
+    parados = ordenados[ordenados["dias_estoque"] > limite_aviso_dias()]
     mais_novos = uteis.iloc[1:]
-    recentes = mais_novos[mais_novos["dias_estoque"] <= LIMITE_AVISO_DIAS]
+    recentes = mais_novos[mais_novos["dias_estoque"] <= limite_aviso_dias()]
     motivos = [f"É o mais antigo com saldo útil: {dias} dias em estoque ({faixa.nome})."]
-    if dias > LIMITE_AVISO_DIAS:
+    if dias > limite_aviso_dias():
         motivos.append(f"Nessa faixa: {faixa.historico}.")
     else:
         motivos.append(f"Faixa {faixa.nome}: {faixa.historico}. O lote ainda está dentro do prazo bom.")
     if len(parados):
         motivos.append(
-            f"Há {len(parados)} lote(s) parados há mais de {LIMITE_AVISO_DIAS} dias "
+            f"Há {len(parados)} lote(s) parados há mais de {limite_aviso_dias()} dias "
             f"({_br(parados['saldo_kg'].sum() / 1000)} t): o mais antigo sai primeiro.")
     if len(recentes):
         motivos.append(

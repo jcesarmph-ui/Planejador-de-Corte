@@ -16,11 +16,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from planos.interface.componentes import FiltroRodaDoMouse
+from planos.interface.componentes import AvisoPremissas, FiltroRodaDoMouse
 from planos.interface.desenho import DesenhoFaixas
 from planos.regras.estoque import _simples, esta_parado
 from planos.regras.item import aplicar_receita
 from planos.regras.plano import Faixa, Preparacao, calcular_plano, plano_para_dict
+from planos.regras.premissas import limite_aviso_dias
 
 
 def _br(valor: float, casas: int = 1) -> str:
@@ -147,6 +148,8 @@ class PaginaPlano(QWidget):
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.setSpacing(10)
 
+        self.aviso_premissas = AvisoPremissas(["passadas", "limite_aviso_dias"])
+        raiz.addWidget(self.aviso_premissas)
         escolha = QHBoxLayout()
         self.busca = QLineEdit()
         self.busca.setPlaceholderText("Buscar lote ou código (bobina mãe ou sobra)")
@@ -245,7 +248,7 @@ class PaginaPlano(QWidget):
             self.detalhe.setText("")
         else:
             self.info.setText(f"{lote['lote']} · {lote['codigo']}")
-            aviso = " · parado há mais de 180 dias (FIFO: bom candidato)" if esta_parado(
+            aviso = f" · parado há mais de {limite_aviso_dias()} dias (FIFO: bom candidato)" if esta_parado(
                 lote["dias_estoque"]) else ""
             self.detalhe.setText(
                 f"{lote['tipo'].capitalize()} · {_br(lote['espessura_mm'], 2)} × "

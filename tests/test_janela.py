@@ -224,3 +224,32 @@ def test_controle_lista_planos_e_marca_cortado(tmp_path):
     assert controle.modelo.rowCount() == 1
     controle.busca.setText("inexistente")
     assert controle.modelo.rowCount() == 0
+
+
+def test_tela_premissas_confirma_contesta_e_muda_valor(tmp_path):
+    QApplication.instance() or QApplication([])
+    (tmp_path / "e.csv").write_text(CSV, encoding="utf-8")
+    janela = JanelaPrincipal(tmp_path / "e.csv", tmp_path)
+    assert janela.alerta.isVisibleTo(janela) and "premissas a confirmar" in janela.alerta.text()
+    assert not janela.pagina_demandas.aviso_premissas.isHidden()
+    pagina = janela.pagina_premissas
+    linha = pagina.linhas["limite_aviso_dias"]
+    linha.valor.setValue(100)
+    linha.concordo.click()  # confirma com o valor novo
+    assert pagina.estados["limite_aviso_dias"]["situacao"] == "Confirmada"
+    from planos.regras.premissas import limite_aviso_dias
+    assert limite_aviso_dias() == 100
+    assert "100 dias" in janela.kpi_parados.rotulo.text()
+    # sem comentário não deixa contestar
+    pagina.linhas["cabe"].nao.click()
+    assert pagina.estados["cabe"]["situacao"] == "Pendente"
+    pagina.linhas["cabe"].comentario.setText("considerar o material")
+    pagina.linhas["cabe"].nao.click()
+    assert pagina.estados["cabe"]["situacao"] == "Contestada"
+    # a resposta fica gravada: outra janela já abre com o valor confirmado
+    outra = JanelaPrincipal(tmp_path / "e.csv", tmp_path)
+    assert outra.pagina_premissas.estados["limite_aviso_dias"]["por"]
+    # confirmar todas as ligadas a uma tela esconde o aviso daquela tela
+    for pid in ("passadas", "limite_aviso_dias"):
+        pagina.linhas[pid].concordo.click()
+    assert janela.pagina_plano.aviso_premissas.isHidden()

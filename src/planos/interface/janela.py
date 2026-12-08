@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
 from planos import __version__
 from planos.dados.catalogo import CatalogoInvalido, carregar_filhas, carregar_maes
 from planos.dados.estoque import EstoqueInvalido, carregar_estoque
-from planos.interface.componentes import FiltroRodaDoMouse
+from planos.interface.componentes import AvisoPremissas, FiltroRodaDoMouse
 from planos.interface.modelo import ModeloEstoque
 from planos.interface.pagina_controle import PaginaControle
 from planos.interface.pagina_demandas import PaginaDemandas
@@ -31,23 +31,26 @@ from planos.interface.pagina_email import PaginaEmail
 from planos.interface.pagina_item import PaginaItem
 from planos.interface.pagina_maes import PaginaMaes
 from planos.interface.pagina_plano import PaginaPlano
+from planos.interface.pagina_premissas import PaginaPremissas
 from planos.interface.pagina_sugestoes import PaginaSugestoes
-from planos.regras.estoque import LIMITE_AVISO_DIAS, filtrar, resumo
+from planos.regras.estoque import filtrar, resumo
+from planos.regras.premissas import excesso_max_pct, limite_aviso_dias, pendentes, refilo_minimo_mm
 
-SECOES = ["Estoque", "Itens e mães", "Item novo", "Plano de corte", "Sugestões", "Demandas", "E-mail", "Controle"]
+SECOES = ["Estoque", "Itens e mães", "Item novo", "Plano de corte", "Sugestões", "Demandas", "E-mail", "Controle", "Premissas"]
 PAGINAS = {i: i for i in range(len(SECOES))}  # posição na barra -> página do QStackedWidget
-P_PLANO, P_EMAIL, P_CONTROLE = 3, 6, 7
+P_PLANO, P_EMAIL, P_CONTROLE, P_PREMISSAS = 3, 6, 7, 8
 
 
 class Kpi(QFrame):
     def __init__(self, rotulo: str):
+        # (o rótulo é guardado para poder mudar quando a premissa mudar)
         super().__init__()
         self.setObjectName("cartao")
         self.valor = QLabel("-")
         self.valor.setObjectName("kpi_valor")
         self.detalhe = QLabel("")
         self.detalhe.setObjectName("kpi_rotulo")
-        rot = QLabel(rotulo)
+        rot = self.rotulo = QLabel(rotulo)
         rot.setObjectName("kpi_rotulo")
         caixa = QVBoxLayout(self)
         for w in (rot, self.valor, self.detalhe):
@@ -101,6 +104,7 @@ class JanelaPrincipal(QMainWindow):
             self.carregar(self._caminho)
         if self._pasta_catalogo:
             self.carregar_catalogo(self._pasta_catalogo)
+        self._premissas_mudaram()
 
     # ---- construção da tela
     def _criar_barra(self) -> QWidget:
@@ -159,9 +163,29 @@ class JanelaPrincipal(QMainWindow):
     def _ir_para(self, pagina: int) -> None:
         if pagina == P_EMAIL:
             self.pagina_email.atualizar()
+        if pagina == P_PREMISSAS:
+            self.pagina_premissas.recarregar()
+            self._premissas_mudaram()
         if pagina == P_CONTROLE:
             self.pagina_controle.atualizar()
         self.paginas.setCurrentIndex(pagina)
+
+    def _premissas_mudaram(self) -> None:
+        """Valor ou situação de uma premissa mudou: telas recalculam e os avisos se atualizam."""
+        e = self.pagina_premissas.estados
+        self.alerta.setVisible(bool(pendentes(e)))
+        self.alerta.setText(f"⚠ {len(pendentes(e))} premissas a confirmar")
+        for pagina in (self.pagina_maes, self.pagina_plano, self.pagina_sugestoes, self.pagina_demandas):
+            pagina.aviso_premissas.atualizar(e)
+        self.aviso_premissas.atualizar(e)
+        self.kpi_parados.rotulo.setText(f"Parados há mais de {limite_aviso_dias()} dias")
+        self._aplicar_filtros()
+        self.pagina_maes._filtrar()
+        self.pagina_sugestoes._mostrar()
+        self.pagina_demandas.refilo.setValue(refilo_minimo_mm())
+        self.pagina_demandas.excesso.setValue(excesso_max_pct())
+        self.pagina_demandas.calcular()
+        self.pagina_plano._lote_escolhido()
 
     def _marcar_botao(self, pagina: int) -> None:
         for posicao, destino in PAGINAS.items():
@@ -179,10 +203,15 @@ class JanelaPrincipal(QMainWindow):
         titulo = QLabel("PLANOS DE CORTE AUTOMÁTICO")
         titulo.setObjectName("titulo")
         titulo.setAlignment(Qt.AlignCenter)
-        espaco = QLabel("")
+        self.alerta = QPushButton("")
+        self.alerta.setObjectName("alerta")
+        self.alerta.setCursor(Qt.PointingHandCursor)
+        self.alerta.setToolTip("Valores que o programa assumiu e ainda ninguém confirmou")
+        self.alerta.clicked.connect(lambda: self._ir_para(P_PREMISSAS))
+        self.alerta.setVisible(False)
         topo.addWidget(versao, 1)
         topo.addWidget(titulo, 3)
-        topo.addWidget(espaco, 1)
+        topo.addWidget(self.alerta, 1, Qt.AlignRight)
         caixa.addLayout(topo)
 
         self.paginas = QStackedWidget()
@@ -190,10 +219,12 @@ class JanelaPrincipal(QMainWindow):
         pe = QVBoxLayout(pagina_estoque)
         pe.setContentsMargins(0, 0, 0, 0)
         pe.setSpacing(12)
+        self.aviso_premissas = AvisoPremissas(["limite_aviso_dias"])
+        pe.addWidget(self.aviso_premissas)
         kpis = QHBoxLayout()
         self.kpi_lotes = Kpi("Lotes em estoque")
         self.kpi_saldo = Kpi("Saldo total")
-        self.kpi_parados = Kpi(f"Parados há mais de {LIMITE_AVISO_DIAS} dias")
+        self.kpi_parados = Kpi("")
         for k in (self.kpi_lotes, self.kpi_saldo, self.kpi_parados):
             kpis.addWidget(k, 1)
         pe.addLayout(kpis)
@@ -243,6 +274,9 @@ class JanelaPrincipal(QMainWindow):
         self.paginas.addWidget(self.pagina_email)
         self.pagina_controle = PaginaControle(self._pasta_catalogo)
         self.paginas.addWidget(self.pagina_controle)
+        self.pagina_premissas = PaginaPremissas(self._pasta_catalogo)
+        self.pagina_premissas.mudou.connect(self._premissas_mudaram)
+        self.paginas.addWidget(self.pagina_premissas)
         self.paginas.currentChanged.connect(self._marcar_botao)
         caixa.addWidget(self.paginas, 1)
         return area

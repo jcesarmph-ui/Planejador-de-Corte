@@ -20,16 +20,16 @@ from PySide6.QtWidgets import (
 )
 
 from planos.dados.carteira import CarteiraInvalida, carregar_carteira
-from planos.interface.componentes import FiltroRodaDoMouse
+from planos.interface.componentes import AvisoPremissas, FiltroRodaDoMouse
 from planos.interface.modelo import AMARELO, VERDE, ModeloTabela
 from planos.interface.pagina_plano import _br, _spin
 from planos.regras.aproveitamento import (
-    REFILO_MINIMO_PADRAO,
     melhor_combinacao,
     pedidos_da_carteira,
 )
 from planos.regras.catalogo import itens_da_mae
 from planos.regras.estoque import _simples
+from planos.regras.premissas import excesso_max_pct, refilo_minimo_mm
 from planos.regras.sugestao import sugerir_lote
 
 COLUNAS = [
@@ -67,6 +67,9 @@ class PaginaDemandas(QWidget):
         raiz.setContentsMargins(0, 0, 0, 0)
         raiz.setSpacing(10)
 
+        self.aviso_premissas = AvisoPremissas(
+            ["refilo_min_mm", "excesso_max_pct", "saldo_util_min_kg", "otimizacao", "cabe"])
+        raiz.addWidget(self.aviso_premissas)
         topo = QHBoxLayout()
         self.busca = QLineEdit()
         self.busca.setPlaceholderText("Buscar bobina mãe por código ou descrição")
@@ -84,7 +87,7 @@ class PaginaDemandas(QWidget):
 
         parametros = QHBoxLayout()
         self.refilo = _spin(" mm", 100, 1, self._filtro)
-        self.refilo.setValue(REFILO_MINIMO_PADRAO)
+        self.refilo.setValue(refilo_minimo_mm())
         self.refilo.setToolTip("Refilo mínimo da máquina (valor ilustrativo; a produção define o real).")
         self.facas = _spin("", 40, 0, self._filtro)
         self.facas.setSpecialValueText("sem limite")
@@ -93,7 +96,7 @@ class PaginaDemandas(QWidget):
         parametros.addWidget(QLabel("Máx. de faixas"))
         parametros.addWidget(self.facas)
         self.excesso = _spin(" %", 1000, 0, self._filtro)
-        self.excesso.setValue(100)
+        self.excesso.setValue(excesso_max_pct())
         self.excesso.setSpecialValueText("sem limite")
         self.excesso.setToolTip("Quanto a faixa pode render a mais que o pedido (o resto vira estoque). "
                                 "Valor ilustrativo: a regra real vem do comercial/PCP.")

@@ -82,6 +82,8 @@ QHeaderView::section {{
     padding: 8px; font-weight: bold;
 }}
 QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; }}
+QPushButton#alerta {{ background: {c['aviso']}; color: #000000; border: none; border-radius: 8px; padding: 6px 14px; font-weight: bold; }}
+QPushButton#alerta:hover {{ background: #ffe082; }}
 QFrame#sugestao {{ background: {c['floresta']}; border-radius: 10px; }}
 QLabel#sug_lote {{ color: #ffffff; font-size: 26pt; font-weight: bold; }}
 QLabel#sug_rotulo {{ color: {c['acento']}; font-size: 10pt; }}

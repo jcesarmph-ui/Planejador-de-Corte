@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from planos.regras.estoque import LIMITE_AVISO_DIAS
+from planos.regras.premissas import limite_aviso_dias
 
 
 def itens_da_mae(codigo_mae: str, maes: pd.DataFrame, filhas: pd.DataFrame) -> pd.DataFrame:
@@ -37,7 +37,7 @@ def lotes_da_mae(codigo_mae: str, estoque: pd.DataFrame) -> pd.DataFrame:
 
 
 def resumo_da_mae(lotes: pd.DataFrame) -> dict:
-    parados = lotes[lotes["dias_estoque"] > LIMITE_AVISO_DIAS]
+    parados = lotes[lotes["dias_estoque"] > limite_aviso_dias()]
     return {
         "lotes": len(lotes),
         "saldo_t": float(lotes["saldo_kg"].sum()) / 1000,

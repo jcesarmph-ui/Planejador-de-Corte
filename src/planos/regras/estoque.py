@@ -4,7 +4,7 @@ import unicodedata
 
 import pandas as pd
 
-LIMITE_AVISO_DIAS = 180  # sobra/lote parado há mais que isso vira aviso amarelo
+from planos.regras.premissas import limite_aviso_dias
 
 
 def _simples(texto: str) -> str:
@@ -26,12 +26,12 @@ def filtrar(tabela: pd.DataFrame, tipo: str | None = None, busca: str = "") -> p
 
 
 def esta_parado(dias: int | None) -> bool:
-    return dias is not None and not pd.isna(dias) and dias > LIMITE_AVISO_DIAS
+    return dias is not None and not pd.isna(dias) and dias > limite_aviso_dias()
 
 
 def resumo(tabela: pd.DataFrame) -> dict:
-    """Números do topo da tela: lotes, saldo em toneladas e quanto está parado há mais de 180 dias."""
-    parados = tabela[tabela["dias_estoque"] > LIMITE_AVISO_DIAS]
+    """Números do topo da tela: lotes, saldo em toneladas e quanto está parado há mais de `limite_aviso_dias` dias."""
+    parados = tabela[tabela["dias_estoque"] > limite_aviso_dias()]
     return {
         "lotes": len(tabela),
         "saldo_t": float(tabela["saldo_kg"].sum()) / 1000,

@@ -11,8 +11,9 @@ from datetime import date
 
 import pandas as pd
 
+from planos.regras.premissas import refilo_minimo_mm
+
 ESCALA = 10  # décimos de milímetro
-REFILO_MINIMO_PADRAO = 2.0  # mm, ilustrativo: a produção define o valor real
 
 
 @dataclass
@@ -45,9 +46,10 @@ def _urgencia(pedido: Pedido, hoje: date) -> float:
 
 
 def melhor_combinacao(pedidos: list[Pedido], largura_mae_mm: float, saldo_kg: float,
-                      refilo_min_mm: float = REFILO_MINIMO_PADRAO, max_facas: int | None = None,
+                      refilo_min_mm: float | None = None, max_facas: int | None = None,
                       hoje: date | None = None, excesso_max: float | None = None) -> Combinacao | None:
     hoje = hoje or date.today()
+    refilo_min_mm = refilo_minimo_mm() if refilo_min_mm is None else refilo_min_mm
     limite = round((largura_mae_mm - refilo_min_mm) * ESCALA)
     uteis = [p for p in pedidos if 0 < p.largura_mm and round(p.largura_mm * ESCALA) <= limite]
     if excesso_max is not None:  # a faixa não pode render muito mais que o pedido (viraria estoque)

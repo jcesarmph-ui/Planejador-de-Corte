@@ -5,6 +5,7 @@ from PySide6.QtCore import QAbstractTableModel, QModelIndex, Qt
 from PySide6.QtGui import QBrush, QColor
 
 from planos.regras.estoque import esta_parado
+from planos.regras.premissas import limite_aviso_dias
 
 AMARELO = QColor("#ffd54f")  # aviso
 VERDE = QColor("#c8e6c9")
@@ -104,7 +105,7 @@ class ModeloEstoque(ModeloTabela):
 
     def destaque(self, campo, valor, linha):
         if campo == "dias_estoque" and esta_parado(valor):
-            return (AMARELO, QColor("#000000"), "Parado há mais de 180 dias: priorizar no corte (FIFO).")
+            return (AMARELO, QColor("#000000"), f"Parado há mais de {limite_aviso_dias()} dias: priorizar no corte (FIFO).")
         return None
 
 
