@@ -11,3 +11,4 @@
 !/pyproject.toml
 __pycache__/
 *.egg-info/
+!/construir_exe.py

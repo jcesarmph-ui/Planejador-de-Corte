@@ -170,6 +170,7 @@ O cutting stock procura, entre os itens compatíveis com a bobina, o conjunto de
 - [x] Controle dos planos gerados (montado, enviado e cortado, com data)
 - [x] Premissas visíveis no programa: cada valor assumido aparece com aviso até o comercial/PCP concordar ou não
 - [x] Quadro de produção (A cortar, Em corte, Cortados), folha em PDF e modo parede para TV
+- [x] Programa empacotado em executável para Windows
 - [ ] Automação com o ERP e o n8n
 
 ---
