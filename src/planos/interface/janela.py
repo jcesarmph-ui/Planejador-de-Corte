@@ -1,0 +1,217 @@
+"""Janela principal: barra lateral, topo com KPIs e a tabela do estoque."""
+
+from pathlib import Path
+
+from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QComboBox,
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QPushButton,
+    QTableView,
+    QVBoxLayout,
+    QWidget,
+)
+
+from planos import __version__
+from planos.dados.estoque import EstoqueInvalido, carregar_estoque
+from planos.interface.modelo import ModeloEstoque
+from planos.regras.estoque import LIMITE_AVISO_DIAS, filtrar, resumo
+
+SECOES = ["Estoque", "Itens e mães", "Plano de corte", "Sugestões", "E-mail"]
+
+
+class FiltroRodaDoMouse(QObject):
+    """A roda do mouse só rola a tela: nunca muda uma lista de opções."""
+
+    def eventFilter(self, objeto, evento):
+        if evento.type() == QEvent.Wheel and isinstance(objeto, QComboBox):
+            evento.ignore()
+            return True
+        return False
+
+
+class Kpi(QFrame):
+    def __init__(self, rotulo: str):
+        super().__init__()
+        self.setObjectName("cartao")
+        self.valor = QLabel("-")
+        self.valor.setObjectName("kpi_valor")
+        self.detalhe = QLabel("")
+        self.detalhe.setObjectName("kpi_rotulo")
+        rot = QLabel(rotulo)
+        rot.setObjectName("kpi_rotulo")
+        caixa = QVBoxLayout(self)
+        for w in (rot, self.valor, self.detalhe):
+            caixa.addWidget(w)
+        caixa.addStretch()  # tudo alinhado ao topo, igual nos três cartões
+
+    def definir(self, valor: str, detalhe: str = "", aviso: bool = False) -> None:
+        self.valor.setText(valor)
+        self.detalhe.setText(detalhe)
+        self.detalhe.setObjectName("kpi_aviso" if aviso and detalhe else "kpi_rotulo")
+        self.detalhe.style().unpolish(self.detalhe)
+        self.detalhe.style().polish(self.detalhe)
+        self.detalhe.setVisible(bool(detalhe))  # dica só ocupa lugar quando tem texto
+
+
+class JanelaPrincipal(QMainWindow):
+    def __init__(self, caminho_estoque: Path | None = None):
+        super().__init__()
+        self.setWindowTitle(f"Planos de Corte Automático {__version__}")
+        self._caminho = caminho_estoque
+        self._estoque = None
+        self._filtro_roda = FiltroRodaDoMouse(self)
+
+        central = QWidget()
+        central.setObjectName("central")
+        self.setCentralWidget(central)
+        raiz = QHBoxLayout(central)
+        raiz.setContentsMargins(0, 0, 0, 0)
+        raiz.setSpacing(0)
+        raiz.addWidget(self._criar_barra())
+        raiz.addWidget(self._criar_conteudo(), 1)
+
+        self.modelo = ModeloEstoque()
+        self.tabela.setModel(self.modelo)
+        self.tabela.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.tabela.horizontalHeader().setSectionResizeMode(9, QHeaderView.Stretch)
+
+        self.busca.textChanged.connect(self._aplicar_filtros)
+        self.tipo.currentIndexChanged.connect(self._aplicar_filtros)
+        self.botao_abrir.clicked.connect(self._escolher_arquivo)
+
+        timer = QTimer(self)  # recarrega sozinho se o CSV mudar (30 s)
+        timer.timeout.connect(self._recarregar_se_mudou)
+        timer.start(30_000)
+        self._mtime = None
+        if self._caminho:
+            self.carregar(self._caminho)
+
+    # ---- construção da tela
+    def _criar_barra(self) -> QWidget:
+        barra = QWidget()
+        barra.setObjectName("barra")
+        barra.setFixedWidth(120)
+        caixa = QVBoxLayout(barra)
+        caixa.setContentsMargins(8, 16, 8, 16)
+        grupo = QButtonGroup(self)
+        for i, nome in enumerate(SECOES):
+            b = QPushButton(nome)
+            b.setObjectName("navegacao")
+            b.setCheckable(True)
+            b.setChecked(i == 0)
+            b.setEnabled(i == 0)  # as outras telas chegam nas próximas etapas
+            b.setToolTip("" if i == 0 else "Em breve")
+            grupo.addButton(b)
+            caixa.addWidget(b)
+        caixa.addStretch()
+        return barra
+
+    def _criar_conteudo(self) -> QWidget:
+        area = QWidget()
+        caixa = QVBoxLayout(area)
+        caixa.setContentsMargins(20, 14, 20, 16)
+        caixa.setSpacing(12)
+
+        topo = QHBoxLayout()
+        versao = QLabel(f"v{__version__}")
+        versao.setObjectName("versao")
+        titulo = QLabel("PLANOS DE CORTE AUTOMÁTICO")
+        titulo.setObjectName("titulo")
+        titulo.setAlignment(Qt.AlignCenter)
+        espaco = QLabel("")
+        topo.addWidget(versao, 1)
+        topo.addWidget(titulo, 3)
+        topo.addWidget(espaco, 1)
+        caixa.addLayout(topo)
+
+        kpis = QHBoxLayout()
+        self.kpi_lotes = Kpi("Lotes em estoque")
+        self.kpi_saldo = Kpi("Saldo total")
+        self.kpi_parados = Kpi(f"Parados há mais de {LIMITE_AVISO_DIAS} dias")
+        for k in (self.kpi_lotes, self.kpi_saldo, self.kpi_parados):
+            kpis.addWidget(k, 1)
+        caixa.addLayout(kpis)
+
+        filtros = QHBoxLayout()
+        self.busca = QLineEdit()
+        self.busca.setPlaceholderText("Buscar por lote, código, local ou fornecedor")
+        self.busca.setClearButtonEnabled(True)
+        self.tipo = QComboBox()
+        self.tipo.addItem("Todos os tipos", None)
+        self.tipo.installEventFilter(self._filtro_roda)
+        self.botao_abrir = QPushButton("Abrir estoque")
+        self.botao_abrir.setObjectName("secundario")
+        self.botao_abrir.setCursor(Qt.PointingHandCursor)
+        filtros.addWidget(self.busca, 1)
+        filtros.addWidget(self.tipo)
+        filtros.addWidget(self.botao_abrir)
+        caixa.addLayout(filtros)
+
+        self.aviso = QLabel("")
+        self.aviso.setObjectName("erro")
+        self.aviso.setVisible(False)
+        caixa.addWidget(self.aviso)
+
+        self.tabela = QTableView()
+        self.tabela.setAlternatingRowColors(True)
+        self.tabela.setSelectionBehavior(QTableView.SelectRows)
+        self.tabela.setEditTriggers(QTableView.NoEditTriggers)
+        self.tabela.verticalHeader().setVisible(False)
+        self.tabela.setSortingEnabled(False)
+        caixa.addWidget(self.tabela, 1)
+        return area
+
+    # ---- dados
+    def carregar(self, caminho: Path) -> None:
+        try:
+            self._estoque = carregar_estoque(caminho)
+        except (EstoqueInvalido, OSError, ValueError) as erro:
+            self.aviso.setText(str(erro))
+            self.aviso.setVisible(True)
+            return
+        self._caminho = caminho
+        self._mtime = caminho.stat().st_mtime
+        self.aviso.setVisible(False)
+        atual = self.tipo.currentData()
+        self.tipo.blockSignals(True)
+        self.tipo.clear()
+        self.tipo.addItem("Todos os tipos", None)
+        for t in sorted(self._estoque["tipo"].unique()):
+            self.tipo.addItem(t.capitalize(), t)
+        i = self.tipo.findData(atual)
+        self.tipo.setCurrentIndex(max(i, 0))
+        self.tipo.blockSignals(False)
+        self._aplicar_filtros()
+
+    def _aplicar_filtros(self) -> None:
+        if self._estoque is None:
+            return
+        visivel = filtrar(self._estoque, self.tipo.currentData(), self.busca.text())
+        self.modelo.definir(visivel)
+        r = resumo(visivel)
+        self.kpi_lotes.definir(f"{r['lotes']:,}".replace(",", "."))
+        self.kpi_saldo.definir(f"{r['saldo_t']:,.1f} t".replace(",", "X").replace(".", ",").replace("X", "."))
+        self.kpi_parados.definir(
+            f"{r['parados_lotes']:,}".replace(",", "."),
+            f"{r['parados_t']:,.1f} t em aviso".replace(".", ","),
+            aviso=r["parados_lotes"] > 0,
+        )
+
+    def _escolher_arquivo(self) -> None:
+        arquivo, _ = QFileDialog.getOpenFileName(self, "Abrir estoque tratado", "", "CSV (*.csv)")
+        if arquivo:
+            self.carregar(Path(arquivo))
+
+    def _recarregar_se_mudou(self) -> None:
+        if self._caminho and self._caminho.exists() and self._caminho.stat().st_mtime != self._mtime:
+            self.carregar(self._caminho)
+
+
