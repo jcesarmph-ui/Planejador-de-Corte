@@ -82,5 +82,10 @@ QHeaderView::section {{
     padding: 8px; font-weight: bold;
 }}
 QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; }}
+QFrame#sugestao {{ background: {c['floresta']}; border-radius: 10px; }}
+QLabel#sug_lote {{ color: #ffffff; font-size: 26pt; font-weight: bold; }}
+QLabel#sug_rotulo {{ color: {c['acento']}; font-size: 10pt; }}
+QLabel#sug_destaque {{ color: {c['acento']}; font-weight: bold; margin-top: 8px; }}
+QLabel#sug_texto {{ color: #f2efe4; }}
 QToolTip {{ background: {c['cartao']}; color: {c['texto']}; border: 1px solid {c['floresta']}; }}
 """

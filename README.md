@@ -163,7 +163,7 @@ O cutting stock procura, entre os itens compatíveis com a bobina, o conjunto de
 - [x] Tela de estoque tratado e importação da exportação
 - [x] Escolha da mãe e conferência dos itens (filhas)
 - [x] Plano de corte com desenho, pesos e passadas
-- [ ] Sugestão FIFO com o porquê
+- [x] Sugestão FIFO com o porquê
 - [ ] E-mail organizado em rascunho no Outlook
 - [ ] Cadastro de item novo com receita de corte
 - [ ] Cutting stock sobre os pedidos em aberto

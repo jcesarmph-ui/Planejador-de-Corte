@@ -27,10 +27,11 @@ from planos.interface.componentes import FiltroRodaDoMouse
 from planos.interface.modelo import ModeloEstoque
 from planos.interface.pagina_maes import PaginaMaes
 from planos.interface.pagina_plano import PaginaPlano
+from planos.interface.pagina_sugestoes import PaginaSugestoes
 from planos.regras.estoque import LIMITE_AVISO_DIAS, filtrar, resumo
 
 SECOES = ["Estoque", "Itens e mães", "Plano de corte", "Sugestões", "E-mail"]
-PAGINAS = {0: 0, 1: 1, 2: 2}  # posição da seção na barra -> página do QStackedWidget
+PAGINAS = {0: 0, 1: 1, 2: 2, 3: 3}  # posição da seção na barra -> página do QStackedWidget
 
 
 class Kpi(QFrame):
@@ -119,6 +120,10 @@ class JanelaPrincipal(QMainWindow):
         caixa.addStretch()
         return barra
 
+    def _usar_no_plano(self, lote: str) -> None:
+        self.pagina_plano.busca.setText(lote)
+        self.paginas.setCurrentIndex(PAGINAS[2])
+
     def _marcar_botao(self, pagina: int) -> None:
         for posicao, destino in PAGINAS.items():
             self._botoes[posicao].setChecked(destino == pagina)
@@ -186,6 +191,9 @@ class JanelaPrincipal(QMainWindow):
         self.paginas.addWidget(self.pagina_maes)
         self.pagina_plano = PaginaPlano()
         self.paginas.addWidget(self.pagina_plano)
+        self.pagina_sugestoes = PaginaSugestoes()
+        self.pagina_sugestoes.usar_lote.connect(self._usar_no_plano)
+        self.paginas.addWidget(self.pagina_sugestoes)
         self.paginas.currentChanged.connect(self._marcar_botao)
         caixa.addWidget(self.paginas, 1)
         return area
@@ -213,6 +221,7 @@ class JanelaPrincipal(QMainWindow):
         self._aplicar_filtros()
         self.pagina_maes.definir(None, None, self._estoque)
         self.pagina_plano.definir_estoque(self._estoque)
+        self.pagina_sugestoes.definir(None, self._estoque)
 
     def carregar_catalogo(self, pasta: Path) -> None:
         try:
@@ -223,6 +232,7 @@ class JanelaPrincipal(QMainWindow):
             self.aviso.setVisible(True)
             return
         self.pagina_maes.definir(maes, filhas, self._estoque)
+        self.pagina_sugestoes.definir(maes, None)
 
     def _aplicar_filtros(self) -> None:
         if self._estoque is None:

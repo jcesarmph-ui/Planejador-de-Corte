@@ -76,3 +76,22 @@ def test_pagina_plano_calcula(tmp_path):
     cartao.peso.setValue(9000)  # mais que o saldo do lote
     assert pagina.resultado.erros
     assert pagina.resumo.objectName() == "erro"
+
+
+def test_sugestao_usa_lote_no_plano(tmp_path):
+    QApplication.instance() or QApplication([])
+    (tmp_path / "e.csv").write_text(CSV.replace("20-01-001", "20-01-007"), encoding="utf-8")
+    (tmp_path / "maes.csv").write_text(
+        '"mae","descricao","classificacao","espessura_mm","largura_mm","especificacao"\n'
+        '"20-01-007","1,2 X 1200","SAE",1.2,1200,"SAE"\n', encoding="utf-8")
+    (tmp_path / "filhas.csv").write_text(
+        '"cod_cliente","nno","espessura_mm","esp_min","esp_max","largura_mm","larg_min","larg_max",'
+        '"tipo","mae","material","cliente","peso_max_rolo_kg"\n', encoding="utf-8")
+    janela = JanelaPrincipal(tmp_path / "e.csv", tmp_path)
+    pagina = janela.pagina_sugestoes
+    assert pagina.combo.count() == 1
+    assert pagina.lote.text() == "Lote L1"
+    assert "mais antigo" in pagina.porque.text()
+    pagina.usar.click()
+    assert janela.paginas.currentIndex() == 2
+    assert janela.pagina_plano.lote_atual()["lote"] == "L1"
