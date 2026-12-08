@@ -11,7 +11,7 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 
-STATUS = ("Rascunho", "Enviado", "Cortado")
+STATUS = ("Rascunho", "Enviado", "Em corte", "Cortado")
 
 
 class ConflitoDeEdicao(Exception):
@@ -70,8 +70,11 @@ class RepositorioJson:
             raise ValueError(f"Status inválido: {status}")
         atual = self.carregar(id_plano)
         resto = {k: v for k, v in atual.items() if k not in ("id", "versao", "status", "salvo_por", "salvo_em")}
+        quando = datetime.now().isoformat(timespec="seconds")
+        if status == "Em corte":
+            resto["em_corte_em"], resto["em_corte_por"] = quando, getpass.getuser()
         if status == "Cortado":
-            resto["cortado_em"] = datetime.now().isoformat(timespec="seconds")
+            resto["cortado_em"], resto["cortado_por"] = quando, getpass.getuser()
         return self.salvar(resto, id_plano, atual["versao"], status=status)
 
     def marcar_enviado(self, id_plano: str) -> dict:

@@ -253,3 +253,38 @@ def test_tela_premissas_confirma_contesta_e_muda_valor(tmp_path):
     for pid in ("passadas", "limite_aviso_dias"):
         pagina.linhas[pid].concordo.click()
     assert janela.pagina_plano.aviso_premissas.isHidden()
+
+
+def test_quadro_fluxo_e_folha_pdf(tmp_path):
+    QApplication.instance() or QApplication([])
+    (tmp_path / "e.csv").write_text(CSV, encoding="utf-8")
+    janela = JanelaPrincipal(tmp_path / "e.csv", tmp_path)
+    email, quadro = janela.pagina_email, janela.pagina_quadro
+    email.abrir_arquivo = lambda a: None
+    abertos = []
+    quadro.abrir_arquivo = abertos.append
+    cartao = janela.pagina_plano.adicionar_preparacao()
+    cartao.peso.setValue(1000)
+    linha = cartao.adicionar_faixa()
+    linha.largura.setValue(1200)
+    linha.item.setText("62-025")
+    email.criar_rascunho()
+    quadro.atualizar()
+    assert "1 rascunho" in quadro.resumo.text()  # rascunho ainda não aparece no quadro
+    assert quadro.titulos["Enviado"].text().endswith("(0)")
+    email.marcar_enviado()
+    quadro.atualizar()
+    assert quadro.titulos["Enviado"].text().endswith("(1)")
+    id_plano = email._registro["id"]
+    quadro._marcar(id_plano, "Em corte")
+    assert quadro.titulos["Em corte"].text().endswith("(1)") and quadro.titulos["Enviado"].text().endswith("(0)")
+    quadro._imprimir(id_plano)
+    assert abertos and abertos[0].suffix == ".pdf" and abertos[0].stat().st_size > 1000
+    quadro._marcar(id_plano, "Cortado")
+    assert quadro.titulos["Cortado"].text().endswith("(1)")
+    salvo = email._repo.carregar(id_plano)
+    assert salvo["status"] == "Cortado" and salvo["cortado_por"] and salvo["em_corte_por"]
+    quadro.definir_parede(True)  # modo TV: sem botões, sem barra lateral
+    assert janela._barra.isHidden()
+    quadro.definir_parede(False)
+    assert not janela._barra.isHidden()

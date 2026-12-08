@@ -311,7 +311,8 @@ class PaginaPlano(QWidget):
             return None
         info = {"lote": lote["lote"], "codigo": lote["codigo"], "descricao": descricao,
                 "espessura_mm": float(lote["espessura_mm"]), "largura_mm": float(lote["largura_mm"]),
-                "saldo_kg": float(lote["saldo_kg"]), "local": lote["local"]}
+                "saldo_kg": float(lote["saldo_kg"]), "local": lote["local"],
+                "dias_estoque": int(lote["dias_estoque"])}
         return plano_para_dict(info, [c.preparacao() for c in self.cartoes], r)
 
     def limpar_preparacoes(self) -> None:

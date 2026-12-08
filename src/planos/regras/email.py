@@ -39,11 +39,11 @@ def texto(plano: dict) -> str:
     return "\n".join(linhas)
 
 
-def html(plano: dict) -> str:
+def html(plano: dict, introducao: bool = True) -> str:
     e = escape
     partes = [
         "<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;color:#1c2a22\">",
-        "<p>Segue o plano de corte.</p>",
+        "<p>Segue o plano de corte.</p>" if introducao else "",
         (f"<p><b>Bobina mãe:</b> {e(plano['codigo'])} · {e(plano['descricao'])}<br>"
          f"<b>Lote:</b> {e(plano['lote'])} · {_br(plano['espessura_mm'], 2)} × {_br(plano['largura_mm'], 0)} mm · "
          f"saldo {_br(plano['saldo_kg'])} kg · local {e(plano.get('local') or '-')}<br>"

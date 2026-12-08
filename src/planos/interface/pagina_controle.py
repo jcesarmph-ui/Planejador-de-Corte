@@ -39,6 +39,7 @@ class ModeloControle(ModeloTabela):
     def destaque(self, campo, valor, linha):
         if campo == "status":
             cores = {"Rascunho": (AMARELO, QColor("#000000")), "Enviado": (QColor("#e8e3cf"), QColor("#1c2a22")),
+                     "Em corte": (QColor("#bbdefb"), QColor("#0d47a1")),
                      "Cortado": (VERDE, QColor("#1b5e20"))}
             fundo, texto = cores.get(valor, (QColor("#ffffff"), QColor("#000000")))
             return fundo, texto, ""
@@ -80,7 +81,7 @@ class PaginaControle(QWidget):
         self.busca.setClearButtonEnabled(True)
         self.status = QComboBox()
         self.status.addItem("Todos os status", None)
-        for st in ("Rascunho", "Enviado", "Cortado"):
+        for st in ("Rascunho", "Enviado", "Em corte", "Cortado"):
             self.status.addItem(st, st)
         self.status.installEventFilter(self._filtro_roda)
         self.botao_enviado = QPushButton("Marcar como enviado")

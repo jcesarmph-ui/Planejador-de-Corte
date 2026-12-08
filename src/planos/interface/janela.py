@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup,
     QComboBox,
@@ -32,13 +33,14 @@ from planos.interface.pagina_item import PaginaItem
 from planos.interface.pagina_maes import PaginaMaes
 from planos.interface.pagina_plano import PaginaPlano
 from planos.interface.pagina_premissas import PaginaPremissas
+from planos.interface.pagina_quadro import PaginaQuadro
 from planos.interface.pagina_sugestoes import PaginaSugestoes
 from planos.regras.estoque import filtrar, resumo
 from planos.regras.premissas import excesso_max_pct, limite_aviso_dias, pendentes, refilo_minimo_mm
 
-SECOES = ["Estoque", "Itens e mães", "Item novo", "Plano de corte", "Sugestões", "Demandas", "E-mail", "Controle", "Premissas"]
+SECOES = ["Estoque", "Itens e mães", "Item novo", "Plano de corte", "Sugestões", "Demandas", "E-mail", "Controle", "Premissas", "Quadro"]
 PAGINAS = {i: i for i in range(len(SECOES))}  # posição na barra -> página do QStackedWidget
-P_PLANO, P_EMAIL, P_CONTROLE, P_PREMISSAS = 3, 6, 7, 8
+P_PLANO, P_EMAIL, P_CONTROLE, P_PREMISSAS, P_QUADRO = 3, 6, 7, 8, 9
 
 
 class Kpi(QFrame):
@@ -84,7 +86,10 @@ class JanelaPrincipal(QMainWindow):
         raiz.setSpacing(0)
         self.paginas = None
         conteudo = self._criar_conteudo()
-        raiz.addWidget(self._criar_barra())
+        self._barra = self._criar_barra()
+        raiz.addWidget(self._barra)
+        QShortcut(QKeySequence(Qt.Key_Escape), self, activated=lambda: self.pagina_quadro.definir_parede(False)
+                  if self.pagina_quadro.parede else None)
         raiz.addWidget(conteudo, 1)
 
         self.modelo = ModeloEstoque()
@@ -163,12 +168,23 @@ class JanelaPrincipal(QMainWindow):
     def _ir_para(self, pagina: int) -> None:
         if pagina == P_EMAIL:
             self.pagina_email.atualizar()
+        if pagina == P_QUADRO:
+            self.pagina_quadro.atualizar()
         if pagina == P_PREMISSAS:
             self.pagina_premissas.recarregar()
             self._premissas_mudaram()
         if pagina == P_CONTROLE:
             self.pagina_controle.atualizar()
         self.paginas.setCurrentIndex(pagina)
+
+    def _modo_parede(self, ligado: bool) -> None:
+        """TV do chão de fábrica: tela cheia, sem barra lateral, só o quadro."""
+        self._barra.setVisible(not ligado)
+        self.alerta.setVisible(not ligado and bool(pendentes(self.pagina_premissas.estados)))
+        if ligado:
+            self.showFullScreen()
+        else:
+            self.showMaximized()
 
     def _premissas_mudaram(self) -> None:
         """Valor ou situação de uma premissa mudou: telas recalculam e os avisos se atualizam."""
@@ -277,6 +293,9 @@ class JanelaPrincipal(QMainWindow):
         self.pagina_premissas = PaginaPremissas(self._pasta_catalogo)
         self.pagina_premissas.mudou.connect(self._premissas_mudaram)
         self.paginas.addWidget(self.pagina_premissas)
+        self.pagina_quadro = PaginaQuadro(self._pasta_catalogo)
+        self.pagina_quadro.parede_alternada.connect(self._modo_parede)
+        self.paginas.addWidget(self.pagina_quadro)
         self.paginas.currentChanged.connect(self._marcar_botao)
         caixa.addWidget(self.paginas, 1)
         return area
@@ -344,6 +363,8 @@ class JanelaPrincipal(QMainWindow):
     def _recarregar_se_mudou(self) -> None:
         if self.paginas.currentIndex() == P_CONTROLE:
             self.pagina_controle.atualizar()  # vê o que os outros salvaram
+        if self.paginas.currentIndex() == P_QUADRO:
+            self.pagina_quadro.atualizar()
         if self._caminho and self._caminho.exists() and self._caminho.stat().st_mtime != self._mtime:
             self.carregar(self._caminho)
 

@@ -92,6 +92,7 @@ def plano_para_dict(lote: dict, preps: list[Preparacao], resultado: ResultadoPla
         "lote": lote["lote"], "codigo": lote["codigo"], "descricao": lote.get("descricao", ""),
         "espessura_mm": lote["espessura_mm"], "largura_mm": lote["largura_mm"],
         "saldo_kg": lote["saldo_kg"], "local": lote.get("local", ""),
+        "dias_estoque": lote.get("dias_estoque"),
         "peso_total_kg": resultado.total_kg,
         "preparacoes": [
             {
