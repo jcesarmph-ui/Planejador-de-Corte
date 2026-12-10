@@ -27,6 +27,16 @@ O sistema transforma a escolha da bobina e dos itens a cortar, hoje feita à mã
 
 ---
 
+## ⏱️ Impacto: antes × depois
+
+| Tarefa | ⏳ Antes | ⚡ Depois | 📉 Ganho |
+|---|---|---|---|
+| Acompanhar um plano de corte | Processo muito segmentado, com a etapa atual difícil de enxergar | Processo integrado, com a etapa atual **fácil de ver e entender** (fluxo em duas fases) | 🧭 Do segmentado ao integrado |
+
+> Sem tempo medido: o ganho aqui é de **qualidade, visibilidade e integração**.
+
+---
+
 ## 🔄 Antes e depois
 
 ### Estoque: da exportação crua à tabela tratada
