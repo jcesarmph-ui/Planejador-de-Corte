@@ -2,10 +2,12 @@
 # Tudo o mais (dados reais da empresa, planilhas, planos em PDF, CLAUDE.md, apresentação) fica só no PC.
 /*
 !/README.md
+!/README.en.md
 !/.gitignore
 !/docs/
 /docs/*
 !/docs/imagens/
+!/docs/img/
 !/src/
 !/tests/
 !/pyproject.toml
